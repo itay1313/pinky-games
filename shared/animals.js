@@ -96,7 +96,7 @@ window.Animals = (function () {
     return s;
   }
 
-  function draw(kind, o = {}) {
+  function body(kind, o = {}) {
     const k = KINDS[kind], f = o.fur || k.fur, d = shade(f, -.13);
     const limb = kind === 'panda' ? INK : d;
     const belly = o.fur ? shade(f, .6) : k.belly;
@@ -104,9 +104,9 @@ window.Animals = (function () {
       `<ellipse cx="200" cy="318" rx="92" ry="92" fill="${f}"/><ellipse cx="200" cy="334" rx="58" ry="62" fill="${belly}"/>` +
       mirror(`<ellipse cx="146" cy="392" rx="42" ry="24" fill="${limb}"/><ellipse cx="140" cy="394" rx="17" ry="10" fill="#ffb3c6" opacity=".8"/>`) +
       mirror(`<ellipse cx="118" cy="308" rx="23" ry="46" transform="rotate(20 118 308)" fill="${limb}"/>`) +
-      (o.neck ? `<g class="acc"${kind === 'lion' ? ' transform="translate(0 22)"' : ''}>${NECK[o.neck]}</g>` : '') +
-      `<g class="an-head">${head(kind, o)}</g>`;
+      (o.neck ? `<g class="acc"${kind === 'lion' ? ' transform="translate(0 22)"' : ''}>${NECK[o.neck]}</g>` : '');
   }
+  const draw = (kind, o = {}) => body(kind, o) + `<g class="an-head">${head(kind, o)}</g>`;
 
   const svg = (inner, box = '0 -50 400 475', attrs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" ${attrs}>${inner}</svg>`;
 
@@ -116,5 +116,5 @@ window.Animals = (function () {
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(draw(kind, o), '0 -50 400 475', `width="${w}" height="${w * 475 / 400}"`));
     return im;
   }
-  return { KINDS, HATS, GLASSES, NECK, INK, draw, head, svg, image, shade, star, heart };
+  return { KINDS, HATS, GLASSES, NECK, INK, draw, head, body, svg, image, shade, star, heart };
 })();

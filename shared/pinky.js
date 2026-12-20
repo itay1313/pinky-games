@@ -27,6 +27,26 @@ window.Pinky = (function () {
     s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     s.connect(f).connect(g).connect(c.destination); s.start(t, Math.random() * .5, dur);
   }
+  // A continuous sound (scrubbing, water, dryer). Call set(volume, brightness) as it changes.
+  function loop(type, freq, q = .8) {
+    let g, f, s;
+    return {
+      set(vol, fr) {
+        if (muted) vol = 0; if (!g) { if (!vol) return; const c = ctx(); if (!c) return; hiss(.01, 1000, .0002);
+          s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; g = c.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(c.destination); s.start(); }
+        const t = ac.currentTime; g.gain.setTargetAtTime(vol, t, .05); if (fr) f.frequency.setTargetAtTime(fr, t, .04);
+      },
+    };
+  }
+  // Quiet music-box background. notes: semitones from root, null = rest.
+  let tune = null;
+  function music(notes, { root = 262, beat = 300, vol = .022 } = {}) {
+    stopMusic(); let i = 0;
+    tune = setInterval(() => { if (document.hidden) return; const n = notes[i++ % notes.length]; if (n !== null) { const f = root * Math.pow(2, n / 12); tone(f, .7, { type: 'sine', vol }); tone(f * 2, .3, { type: 'sine', vol: vol * .35 }); } }, beat);
+  }
+  function stopMusic() { clearInterval(tune); tune = null; }
+  const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); };
+
   const sfx = {
     tap: () => tone(520, .07, { vol: .1 }),
     pop: () => tone(380 + Math.random() * 300, .08, { type: 'sine', to: 900, vol: .1 }),
@@ -66,5 +86,5 @@ window.Pinky = (function () {
   // Escape inside a game closes it, even though the keyboard focus is in the iframe
   if (parent !== window) addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('pinky:close', location.origin); });
 
-  return { store, tone, hiss, sfx, say, muteButton, confetti, unlock: ctx };
+  return { loop, music, stopMusic, buzz, store, tone, hiss, sfx, say, muteButton, confetti, unlock: ctx };
 })();
