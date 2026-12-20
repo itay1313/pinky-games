@@ -11,5 +11,5 @@ const GAMES = [
   { id: 'nelly-zoo', title: 'גן החיות של נלי', line: 'לוחצים ושומעים איך כל חיה נשמעת', url: 'https://nelly-zoo.vercel.app', embed: true, who: ['little'], age: '2+', bg: '#7cc06a', ink: '#4a1030' },
   { id: 'plop', title: 'פלופ! צלילה אל הביוב', line: 'קקי גיבור־על נגד קקי ענק', url: 'https://plop-game.vercel.app', embed: true, who: ['big'], age: '6+', bg: '#1c8577', ink: '#fff' },
   { id: 'magic-memory', title: 'זיכרון קסום', line: 'הופכים קלפים ומוצאים זוגות', url: '/games/memory/', embed: true, who: ['little', 'big'], age: '3+', bg: '#8fcdf5', ink: '#4a1030' },
-  { id: 'dreamwear', title: 'סטודיו אופנה', line: 'מציירים בד, וה־AI תופר ממנו בגד', url: 'https://dreamwear-mini.vercel.app', embed: true, who: ['little', 'big'], age: '4+', bg: '#f0385b', ink: '#fff' },
+  { id: 'dreamwear', title: 'סטודיו אופנה', line: 'מציירים משהו, והחתול מנחש ותופר ממנו בגד', url: '/games/fashion/', isNew: true, embed: true, who: ['little', 'big'], age: '4+', bg: '#f0385b', ink: '#fff' },
 ];
