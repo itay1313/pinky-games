@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#7b5fff">
+<meta name="theme-color" content="#b91c42">
 <title>זיכרון קסום ✨</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Karantina:wght@700&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
   html,body { height:100%; }
   body {
-    font-family:'Varela Round',-apple-system,sans-serif; color:#3a2340;
-    background:linear-gradient(160deg,#fdeef9,#e9e4ff 55%,#dff4ff);
+    font-family:'Fredoka',sans-serif; color:#4a1030;
+    background:#8fcdf5;
     display:flex; flex-direction:column; align-items:center; min-height:100vh; overflow-x:hidden;
   }
 
@@ -22,34 +22,34 @@
   .screen { width:100%; max-width:560px; padding:22px 18px 30px; text-align:center; }
   .hidden { display:none !important; }
 
-  h1 { font-size:clamp(30px,8vw,44px); margin:10px 0 4px; }
-  .subtitle { color:#8a6f96; font-size:clamp(14px,4vw,17px); margin-bottom:26px; }
+  h1 { font-family:'Karantina'; line-height:.9; font-size:clamp(64px,18vw,96px); margin:10px 0 4px; }
+  .subtitle { color:#7b4a63; font-size:clamp(14px,4vw,17px); margin-bottom:26px; }
   .big-emoji { font-size:clamp(56px,16vw,84px); display:inline-block; animation:bob 2.4s ease-in-out infinite; }
   @keyframes bob { 0%,100%{transform:translateY(0) rotate(-5deg)} 50%{transform:translateY(-10px) rotate(5deg)} }
 
   .level-btn {
     display:flex; align-items:center; gap:14px; width:100%; margin:12px 0; padding:16px 20px;
     border:none; border-radius:20px; cursor:pointer; font:inherit; text-align:start;
-    background:#fff; box-shadow:0 8px 22px rgba(123,95,255,.14);
+    background:#fff; box-shadow:0 8px 22px rgba(74,16,48,.14);
     transition:transform .15s;
   }
   .level-btn:hover { transform:translateY(-3px); }
   .level-btn:active { transform:scale(.97); }
   .lv-emoji { font-size:34px; }
   .lv-name { font-size:19px; font-weight:700; }
-  .lv-info { font-size:13.5px; color:#8a6f96; }
-  .lv-best { margin-inline-start:auto; font-size:13px; color:#b18ac2; white-space:nowrap; }
+  .lv-info { font-size:13.5px; color:#7b4a63; }
+  .lv-best { margin-inline-start:auto; font-size:13px; color:#b91c42; white-space:nowrap; }
 
   /* ---------- game header ---------- */
   .hud { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
   .hud .stat {
     background:#fff; border-radius:16px; padding:7px 14px; font-size:15px; font-weight:700;
-    box-shadow:0 4px 12px rgba(123,95,255,.12);
+    box-shadow:0 4px 12px rgba(74,16,48,.12);
   }
   .back-btn {
     border:none; cursor:pointer; font:inherit; font-weight:700; font-size:14px;
-    background:#fff; color:#7b5fff; padding:8px 14px; border-radius:16px;
-    box-shadow:0 4px 12px rgba(123,95,255,.12);
+    background:#fff; color:#b91c42; padding:8px 14px; border-radius:16px;
+    box-shadow:0 4px 12px rgba(74,16,48,.12);
   }
 
   /* ---------- board ---------- */
@@ -65,14 +65,14 @@
     backface-visibility:hidden; -webkit-backface-visibility:hidden;
   }
   .face.back {
-    background:linear-gradient(135deg,#ff5fa2,#7b5fff);
-    box-shadow:0 5px 14px rgba(123,95,255,.25);
+    background:#f0385b;
+    box-shadow:0 5px 14px rgba(74,16,48,.25);
     color:rgba(255,255,255,.85); font-size:clamp(18px,5vw,26px);
   }
   .face.front {
     background:#fff; transform:rotateY(180deg);
     font-size:clamp(30px,9vw,52px);
-    box-shadow:inset 0 0 0 3px #efe6ff, 0 5px 14px rgba(123,95,255,.18);
+    box-shadow:inset 0 0 0 3px #ffe1b0, 0 5px 14px rgba(74,16,48,.18);
   }
   .mcard.matched { pointer-events:none; }
   .mcard.matched .inner { animation:matchPop .5s ease; }
@@ -84,7 +84,7 @@
   /* ---------- win overlay ---------- */
   .win {
     position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:rgba(58,35,64,.55); backdrop-filter:blur(4px); padding:20px;
+    background:rgba(58,35,64,.55); padding:20px;
   }
   .win-card {
     background:#fff; border-radius:28px; padding:34px 30px; text-align:center; max-width:340px; width:100%;
@@ -94,16 +94,16 @@
   .win-title { font-size:30px; margin:8px 0 2px; }
   .stars { font-size:38px; letter-spacing:4px; margin:6px 0; }
   .stars .dim { filter:grayscale(1) opacity(.35); }
-  .win-stats { color:#8a6f96; font-size:15px; margin-bottom:18px; }
-  .win-best { color:#e63d87; font-weight:700; font-size:14px; margin-bottom:14px; }
+  .win-stats { color:#7b4a63; font-size:15px; margin-bottom:18px; }
+  .win-best { color:#b91c42; font-weight:700; font-size:14px; margin-bottom:14px; }
   .btn-row { display:flex; gap:10px; justify-content:center; }
   .pbtn {
     border:none; cursor:pointer; font:inherit; font-size:16px; font-weight:700; color:#fff;
-    background:linear-gradient(135deg,#ff5fa2,#7b5fff); padding:13px 22px; border-radius:18px;
-    box-shadow:0 5px 0 rgba(123,95,255,.35); transition:transform .12s, box-shadow .12s;
+    background:#f0385b; padding:13px 22px; border-radius:18px;
+    box-shadow:0 5px 0 #b91c42; transition:transform .12s, box-shadow .12s;
   }
-  .pbtn:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(123,95,255,.35); }
-  .pbtn.ghost { background:#f2ebf7; color:#7b5fff; box-shadow:0 5px 0 #ddd0ea; }
+  .pbtn:active { transform:translateY(4px); box-shadow:0 1px 0 #b91c42; }
+  .pbtn.ghost { background:#ffc93c; color:#b91c42; box-shadow:0 5px 0 #d99a00; }
 
   /* confetti */
   .confetti { position:fixed; top:-14px; z-index:11; font-size:22px; pointer-events:none; animation:fall linear forwards; }

@@ -1,101 +1,15 @@
-// ============================================================
-//  Pinky Online Games — game catalog
-//  To add a game: append an object here. That's it.
-//
-//  Fields:
-//   id         unique slug (used for favorites / recently-played)
-//   title      display name
-//   emoji      cover emoji
-//   tagline    one short line under the title
-//   desc       longer description (shown on the card)
-//   url        the playable game (must allow iframe embedding,
-//              or set embed:false to open in a new tab)
-//   embed      true = plays inside the site, false = new tab
-//   ages       audience groups: 'toddlers' | 'kids' | 'teens'
-//   ageBadge   little badge on the cover, e.g. '2+'
-//   cats       category tags (Hebrew), used to build filter chips
-//   g1,g2      cover gradient colors
-// ============================================================
-
+// Pinky game catalog. To add a game: append an object here and a cover in covers.js.
+//   id       slug, used for favourites, recently played and links (#play=id)
+//   line     one short line under the title
+//   url      the game (must allow framing, otherwise set embed: false to open a new tab)
+//   who      which doors it sits behind: 'little' | 'big' | 'duo'
+//   bg, ink  card colours
 const GAMES = [
-  {
-    id: 'plop',
-    title: 'פלופ! צלילה אל הביוב',
-    emoji: '💩',
-    tagline: 'הרפתקת ארקייד מצחיקה',
-    desc: 'צללו לביוב בתור קקי גיבור־על! אספו תירס, חמקו ממכשולים, עברו שלבים — ונצחו את קקי הענק במטר ה־200.',
-    url: 'https://plop-game.vercel.app',
-    embed: true,
-    ages: ['kids', 'teens'],
-    ageBadge: '6+',
-    cats: ['ארקייד', 'הרפתקה'],
-    g1: '#36cabb',
-    g2: '#5b6fe0',
-  },
-  {
-    id: 'nelly-zoo',
-    title: 'גן החיות של נלי',
-    emoji: '🦁',
-    tagline: 'קולות של חיות אמיתיות',
-    desc: 'גן חיות קסום לפעוטות — לוחצים על חיה ושומעים את הקול האמיתי שלה! 17 חיות עם תמונות וצלילים אמיתיים, ומשחק "מי אני?".',
-    url: 'https://nelly-zoo.vercel.app',
-    embed: true,
-    ages: ['toddlers', 'kids'],
-    ageBadge: '2+',
-    cats: ['חיות', 'למידה'],
-    g1: '#ffb347',
-    g2: '#ff5fa2',
-  },
-  {
-    id: 'magic-memory',
-    title: 'זיכרון קסום',
-    emoji: '🧠',
-    tagline: 'מוצאים זוגות, שוברים שיאים',
-    desc: 'הופכים קלפים ומחפשים זוגות! שלוש רמות קושי, נושאים מתחלפים (חיות, חלל, אוכל…), כוכבים על יעילות ושיאים אישיים.',
-    url: 'games/memory/',
-    embed: true,
-    ages: ['toddlers', 'kids', 'teens'],
-    ageBadge: '3+',
-    cats: ['חשיבה', 'למידה'],
-    g1: '#8a63e0',
-    g2: '#5fd0ff',
-  },
-  {
-    id: 'dreamwear',
-    title: 'DreamWear — סטודיו אופנה',
-    emoji: '🎨',
-    tagline: 'ציירו בד, וה-AI מלביש אתכם',
-    desc: 'מציירים דוגמה על הקנבס, בוחרים דמות ולבוש — והקסם מלביש את הציור שלכם על הדמות! שמלה או חולצה ומכנסיים, שמירה והורדה של הלוק.',
-    url: 'https://dreamwear-mini.vercel.app',
-    embed: true,
-    ages: ['kids', 'teens'],
-    ageBadge: '4+',
-    cats: ['יצירה', 'אופנה'],
-    g1: '#ff8ac2',
-    g2: '#a78bfa',
-  },
-];
-
-// coming-soon teasers — shown at the bottom, not playable yet
-const COMING_SOON = [
-  { emoji: '🏎️', title: 'מרוץ מטורף' },
-  { emoji: '🎣', title: 'מסע דיג' },
-  { emoji: '🚀', title: 'הרפתקה בחלל' },
-  { emoji: '⚽', title: 'כדורגל רחוב' },
-  { emoji: '🧠', title: 'טריוויה למשפחה' },
-  { emoji: '🍰', title: 'מאפיית הקסמים' },
-  { emoji: '🎹', title: 'מוזיקה בקצב' },
-  { emoji: '🧙', title: 'בית ספר לקוסמים' },
-  { emoji: '🦖', title: 'עולם הדינוזאורים' },
-  { emoji: '🌊', title: 'צוללת האוצרות' },
-  { emoji: '🐱', title: 'חתולים בחלל' },
-  { emoji: '🏰', title: 'טירת החידות' },
-];
-
-// audience filter chips (order matters)
-const AGE_GROUPS = [
-  { key: 'all',      label: 'כל הגילאים', emoji: '👨‍👩‍👧‍👦' },
-  { key: 'toddlers', label: 'פעוטות',     emoji: '🧸' },
-  { key: 'kids',     label: 'ילדים',      emoji: '🎈' },
-  { key: 'teens',    label: 'נוער ומעלה', emoji: '⚡' },
+  { id: 'salon', isNew: true, title: 'הספא של החיות', line: 'מקלחים, מייבשים, מלבישים ומצלמים', url: '/games/salon/', embed: true, who: ['little'], age: '3+', bg: '#2bb3a3', ink: '#fff' },
+  { id: 'moon', isNew: true, title: 'עד הירח', line: 'קופצים מענן לענן, פותרים חידות ומשחררים חיות', url: '/games/moon/', embed: true, who: ['big'], age: '7+', bg: '#2c2b63', ink: '#fff3c9' },
+  { id: 'icecream', isNew: true, title: 'מגדל גלידה', line: 'לשניים, על אותו מסך', url: '/games/icecream/', embed: true, who: ['little', 'big', 'duo'], age: '4+', bg: '#ffc93c', ink: '#4a1030' },
+  { id: 'nelly-zoo', title: 'גן החיות של נלי', line: 'לוחצים ושומעים איך כל חיה נשמעת', url: 'https://nelly-zoo.vercel.app', embed: true, who: ['little'], age: '2+', bg: '#7cc06a', ink: '#4a1030' },
+  { id: 'plop', title: 'פלופ! צלילה אל הביוב', line: 'קקי גיבור־על נגד קקי ענק', url: 'https://plop-game.vercel.app', embed: true, who: ['big'], age: '6+', bg: '#1c8577', ink: '#fff' },
+  { id: 'magic-memory', title: 'זיכרון קסום', line: 'הופכים קלפים ומוצאים זוגות', url: '/games/memory/', embed: true, who: ['little', 'big'], age: '3+', bg: '#8fcdf5', ink: '#4a1030' },
+  { id: 'dreamwear', title: 'סטודיו אופנה', line: 'מציירים בד, וה־AI תופר ממנו בגד', url: 'https://dreamwear-mini.vercel.app', embed: true, who: ['little', 'big'], age: '4+', bg: '#f0385b', ink: '#fff' },
 ];

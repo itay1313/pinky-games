@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#26254f">
+<title>עד הירח</title>
+<link rel="stylesheet" href="/shared/game.css">
+<style>
+  body { background:#26254f; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .hud { position:fixed; inset:0 0 auto; display:flex; align-items:center; gap:12px; padding:12px 14px; z-index:2; color:var(--ink); }
+  .hud .pill { background:var(--cream); border-radius:16px; height:48px; padding:0 14px; display:flex; align-items:center; gap:8px; font-weight:600; font-size:20px; font-variant-numeric:tabular-nums; }
+  .pill svg { width:24px; height:24px; } .sp { flex:1; }
+  #track { position:fixed; z-index:2; right:18px; top:84px; bottom:26px; width:8px; border-radius:8px; background:#fff6e640; }
+  #track i { position:absolute; bottom:0; width:100%; border-radius:8px; background:var(--sun); height:0; }
+  #track::before { content:''; position:absolute; top:-12px; left:-8px; width:24px; height:24px; border-radius:50%; background:#fff3c9; }
+  .screen { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2.4vh,22px); padding:20px; text-align:center; }
+  #menu h1 { font-size:min(clamp(84px,20vh,168px),25vw); color:#fff3c9; }
+  #menu .how { font-size:20px; color:#fff6e6; }
+  #power { min-height:28px; font-size:20px; font-weight:500; color:var(--sun); }
+  .crew { display:grid; grid-template-columns:repeat(6,104px); gap:10px; }
+  .crew button { position:relative; height:128px; border-radius:22px; background:#ffffff1f; padding:8px 8px 0; color:var(--cream); display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+  .crew button.on { background:var(--sun); color:var(--ink); }
+  .crew svg.a { height:90px; }
+  .crew .locked svg.a { filter:brightness(0) opacity(.45); }
+  .crew b { font-weight:600; font-size:17px; height:28px; display:flex; align-items:center; gap:4px; } .crew b svg { width:18px; height:18px; }
+  .crew .can b { background:var(--sun); color:var(--ink); border-radius:10px; padding:0 8px; margin-bottom:3px; }
+  #word { position:fixed; top:74px; left:50%; transform:translateX(-50%); z-index:2; background:var(--sun); color:var(--ink); border-radius:18px; padding:6px 24px; font-size:34px; font-weight:600; letter-spacing:.06em; white-space:nowrap; } #word.ok { background:#2bb3a3; color:#fff; } #word.no { background:var(--cream); }
+  .shake { animation:no .35s; } @keyframes no { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+  .corner { position:absolute; top:12px; left:14px; } .bank { position:absolute; top:12px; right:14px; background:var(--cream); color:var(--ink); border-radius:16px; height:48px; padding:0 14px; display:flex; align-items:center; gap:8px; font-weight:600; font-size:20px; } .bank svg { width:24px; height:24px; }
+  #end { background:#26254fd9; color:var(--cream); } #end h2 { font-size:min(clamp(72px,17vh,130px),18vw); color:#fff3c9; } #end p { font-size:22px; } #end .m { font-size:30px; font-weight:600; }
+  .row { display:flex; gap:14px; }
+  @media (max-width:700px) { .crew { grid-template-columns:repeat(3,104px); } }
+  @media (max-height:560px) { .crew button { height:92px; } .crew svg.a { height:58px; } #menu h1 { font-size:64px; } #menu .how { display:none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud hidden" id="hud"><div class="pill"><svg viewBox="0 0 24 24"><path class="st" fill="#ffb000"/></svg><span id="coins">0</span></div><div class="pill"><span id="alt">0</span> מ׳</div><span class="sp"></span><button class="round mute"></button><button class="round" id="pause" aria-label="הפסקה"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg></button></div>
+<div id="word" class="hidden"></div>
+<div id="track" class="hidden"><i></i></div>
+
+<div id="menu" class="screen">
+  <div class="bank"><svg viewBox="0 0 24 24"><path class="st" fill="#ffb000"/></svg><span id="bank">0</span></div><button class="round corner mute"></button>
+  <h1>עד הירח!</h1>
+  <p class="how">גוררים ימינה ושמאלה, או חצים במקלדת. הקפיצות כבר עלינו.</p>
+  <div class="crew" id="crew"></div>
+  <div id="power" aria-live="polite"></div>
+  <button class="big" id="go">קופצים!</button>
+</div>
+<div id="end" class="screen hidden"><h2 id="e-t"></h2><p class="m" id="e-m"></p><p id="e-p"></p><div class="row"><button class="big" id="again">עוד פעם!</button><button class="big sun" id="home">לבחירת חיה</button></div></div>
+<div id="paused" class="screen hidden" style="background:#26254fb0"><button class="big" id="resume">ממשיכים</button></div>
+
+<script src="/shared/animals.js"></script>
+<script src="/shared/pinky.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), A = Animals, P = Pinky, KEY = 'pinky_moon', GOAL = 20000; // world px; 10 px = 1 m
+const save = Object.assign({ coins: 0, own: ['cat'], pick: 'cat', best: 0, time: 0 }, P.store.get(KEY, {}));
+const CREW = {
+  cat: [0, 'חתול: קופץ בסטייל, וזה מספיק'], bunny: [40, 'ארנב: קופץ גבוה יותר מכולם'], fox: [90, 'שועל: מושך אליו כוכבים מרחוק'],
+  panda: [160, 'פנדה: נופלת? מקבלת עוד הזדמנות אחת'], elephant: [240, 'פיל: העורבים פשוט מתרסקים עליו'], lion: [350, 'אריה: כל כוכב שווה שניים'],
+};
+document.querySelectorAll('.st').forEach(p => p.setAttribute('d', A.star(12, 12.5, 11)));
+const imgs = {}; for (const k in CREW) imgs[k] = [A.image(k), A.image(k, { mood: 'happy' })];
+
+const cv = $('c'), g = cv.getContext('2d');
+let W, H, S, FW, OX, dpr;
+function size() {
+  dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  if (innerWidth < innerHeight) { S = innerWidth / 400; } else S = innerHeight / 720;
+  W = innerWidth / S; H = innerHeight / S; FW = Math.min(W, 460); OX = (W - FW) / 2;
+}
+addEventListener('resize', size); size();
+
+const STOPS = [[0, '#9fdcf2', '#e4f6e8'], [.22, '#7cc4ee', '#ffe9b8'], [.42, '#f58a7a', '#ffd27a'], [.6, '#5b3a86', '#f0757a'], [.8, '#26254f', '#5b3a86'], [1, '#141433', '#26254f']];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { a = hex(a); b = hex(b); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})`; };
+const R = (a, b) => a + Math.random() * (b - a);
+const sky = [...Array(70)].map(() => ({ x: Math.random(), y: Math.random(), r: R(1, 2.6), d: R(.03, .12) }));
+const puffs = [...Array(7)].map((_, i) => ({ x: Math.random(), y: i / 7, s: R(.7, 1.5) }));
+
+// one missing letter, the right one, and a letter that sounds the same
+const WORDS = [['_וכב', 'כ', 'ק'], ['_ללית', 'ח', 'כ'], ['אס_רונאוט', 'ט', 'ת'], ['_מיים', 'ש', 'ס'], ['גלק_יה', 'ס', 'ש'], ['_נן', 'ע', 'א'], ['טלס_ופ', 'ק', 'כ'], ['יר_', 'ח', 'ך'], ['ר_יע', 'ק', 'כ'], ['מ_בורת', 'ע', 'א'], ['_בידה', 'כ', 'ק'], ['_מש', 'ש', 'ס']];
+let riddles = [], wordT = 0;
+let st = 'menu', p, plats, items, crows, parts, cam, topY, coins, t = 0, clock, target, keys = {}, saved, chain, chainT, power, landed;
+
+function reset() {
+  power = save.pick; plats = [{ x: FW / 2, y: 0, w: 900, k: 'ground' }]; items = []; crows = []; parts = []; coins = 0; clock = 0; chain = 0; chainT = 0; saved = power === 'panda'; landed = false;
+  p = { x: FW / 2, y: -10, vx: 0, vy: -900, sq: 0, boost: 0, hit: 0, dir: 1 }; cam = -H * .72; topY = 0; target = null; let x = FW / 2;
+  for (let y = -105; y > -GOAL + 60;) {
+    const q = -y / GOAL; x = Math.max(45, Math.min(FW - 45, x + R(-175, 175)));
+    const r = Math.random(); let k = 'cloud';
+    if (q > .12 && r < .12 + q * .2) k = 'move'; else if (q > .25 && r < .24 + q * .36) k = 'rain'; else if (r > .925) k = 'spring';
+    plats.push({ x, y, bx: x, w: 92 - q * 22, k, ph: R(0, 6), sp: R(.9, 1.5 + q), a: 1 });
+    if (Math.random() < .34) { const n = 3, dx = R(-30, 30); for (let i = 0; i < n; i++) items.push({ x: x + dx * (i + 1) * .5, y: y - 58 - i * 34, k: 'star' }); }
+    else if (Math.random() < .035) items.push({ x: R(40, FW - 40), y: y - 70, k: 'balloon' });
+    if (q > .18 && Math.random() < .07 + q * .09) crows.push({ x: R(60, FW - 60), y: y - 75, v: R(45, 80 + q * 70) * (Math.random() < .5 ? -1 : 1) });
+    y -= R(72, 98 + q * 62);
+  }
+  const deck = [...WORDS].sort(() => Math.random() - .5); wordT = 0; $('word').className = 'hidden';
+  riddles = [0, 1, 2, 3, 4, 5, 6].map(i => { const y = -1500 - i * 2600, flip = Math.random() < .5, [w, a, b] = deck[i]; return { y, w, a, opts: [[flip ? a : b, FW * .25], [flip ? b : a, FW * .75]].map(([c, x]) => ({ c, x })) }; });
+  plats.push({ x: FW / 2, y: -GOAL, w: 2000, k: 'moon' });
+}
+reset();
+
+const height = () => Math.max(0, Math.min(GOAL / 10, Math.round(-topY / 10)));
+function burst(x, y, c, n = 8) { for (let i = 0; i < n; i++) { const a = R(0, 6.3), v = R(60, 220); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, c, l: 1, r: R(3, 7) }); } }
+const jumpV = () => (power === 'bunny' ? 905 : 840);
+
+function step(dt) {
+  t += dt; clock += dt;
+  if (landed) { p.sq *= .9; if (p.y === -GOAL && Math.random() < .03) { p.sq = .5; } return; }
+  const k = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  let want = 0; if (k) { want = k * 430; target = null; } else if (target !== null) want = Math.max(-620, Math.min(620, (target - p.x) * 10));
+  p.vx += (want - p.vx) * Math.min(1, dt * 14); p.x += p.vx * dt; if (Math.abs(p.vx) > 40) p.dir = Math.sign(p.vx);
+  if (target === null) { if (p.x < -20) p.x = FW + 20; if (p.x > FW + 20) p.x = -20; } else p.x = Math.max(12, Math.min(FW - 12, p.x));
+  if (p.boost > 0) { p.boost -= dt; p.vy += (-980 - p.vy) * dt * 6; if (p.boost <= 0) P.sfx.pop(); } else p.vy += 1620 * dt;
+  const oy = p.y; p.y += p.vy * dt; p.sq *= Math.pow(.002, dt); if (p.hit > 0) p.hit -= dt; if (chainT > 0) chainT -= dt; else chain = 0;
+
+  for (const q of plats) {
+    if (q.k === 'move') q.x = q.bx + Math.sin(t * q.sp + q.ph) * 70, q.x = Math.max(40, Math.min(FW - 40, q.x));
+    if (q.gone) { q.a -= dt * 2.5; q.y += 130 * dt; continue; }
+    if (p.vy > 0 && (p.hit <= 0 || q.k === 'moon') && oy <= q.y + 2 && p.y >= q.y && Math.abs(p.x - q.x) < q.w / 2 + 20) {
+      p.y = q.y; p.sq = 1;
+      if (q.k === 'moon' || q.k === 'moonlet') { landed = true; p.vy = 0; return finish(true); }
+      if (q.k === 'spring') { p.vy = -1330; P.tone(300, .3, { to: 1300, vol: .18 }); burst(p.x, p.y, '#ffc93c', 10); q.b = 1; }
+      else { p.vy = -jumpV(); P.tone(250, .13, { to: 520, vol: .11 }); burst(p.x, p.y, '#ffffff', 4); if (q.k === 'rain') { q.gone = true; P.hiss(.2, 900, .06); } }
+      break;
+    }
+  }
+  for (const i of items) {
+    if (i.got) continue; const dx = p.x - i.x, dy = p.y - 34 - i.y, d = Math.hypot(dx, dy);
+    if (power === 'fox' && i.k === 'star' && d < 150) { i.x += dx * dt * 8; i.y += dy * dt * 8; }
+    if (d < 46) {
+      i.got = true;
+      if (i.k === 'star') { coins += power === 'lion' ? 2 : 1; chain = Math.min(chain + 1, 12); chainT = 1.4; P.tone(560 * Math.pow(1.0595, chain * 2), .12, { vol: .12 }); burst(i.x, i.y, '#ffc93c', 6); }
+      else { p.boost = 2.3; p.hit = 0; P.tone(320, .7, { to: 1200, vol: .16 }); }
+    }
+  }
+  if (wordT > 0) wordT -= dt; let near = null;
+  for (const r of riddles) {
+    if (r.done) continue; if (p.y > r.y - 60 && p.y < r.y + 620) near = r;
+    for (const o of r.opts) if (Math.hypot(p.x - o.x, p.y - 34 - r.y) < 56) {
+      r.done = true; wordT = 1.8; const good = o.c === r.a; $('word').textContent = r.w.replace('_', r.a); $('word').className = good ? 'ok' : 'no';
+      if (good) { coins += 10; p.boost = Math.max(p.boost, 1.1); p.hit = 0; burst(o.x, r.y, '#ffc93c', 22); P.sfx.win(); } else { burst(o.x, r.y, '#fff6e6', 8); P.sfx.bad(); }
+      break;
+    }
+  }
+  if (wordT <= 0) { if (near) { $('word').textContent = near.w; $('word').className = ''; } else $('word').className = 'hidden'; }
+  for (const c of crows) {
+    if (c.dead) { c.vy = (c.vy || -200) + 1400 * dt; c.y += c.vy * dt; continue; }
+    c.x += c.v * dt; if (c.x < 25 || c.x > FW - 25) c.v *= -1, c.x = Math.max(25, Math.min(FW - 25, c.x));
+    if (Math.abs(p.x - c.x) < 44 && Math.abs(p.y - 32 - c.y) < 42 && p.hit <= 0) {
+      if (p.boost > 0 || power === 'elephant' || (p.vy > 0 && oy < c.y + 8)) { c.dead = true; if (p.boost <= 0) p.vy = -960; coins += 3; burst(c.x, c.y, '#4a1030', 10); P.tone(200, .2, { to: 700, vol: .18 }); }
+      else { p.hit = .55; p.vy = Math.max(p.vy, 160); P.sfx.bad(); burst(p.x, p.y - 30, '#f0385b', 8); if (navigator.vibrate) navigator.vibrate(40); }
+    }
+  }
+  for (const q of parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 500 * dt; q.l -= dt * 1.8; } parts = parts.filter(q => q.l > 0);
+  topY = Math.min(topY, p.y); cam = Math.min(cam, p.y - H * .5);
+  if (p.y > cam + H + 70) {
+    if (saved) { saved = false; p.vy = -1400; p.hit = 0; p.y = cam + H + 60; burst(p.x, p.y - 60, '#2bb3a3', 24); P.sfx.good(); } else finish(false);
+  }
+  $('coins').textContent = coins; $('alt').textContent = height(); $('track').firstElementChild.style.height = Math.min(100, -topY / GOAL * 100) + '%';
+}
+
+// ---------- drawing ----------
+const circ = (x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.2832); };
+function cloud(x, y, w, c, c2) {
+  g.fillStyle = c2; g.beginPath(); g.roundRect(x - w / 2, y + 3, w, 22, 11); g.fill();
+  g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y, w, 18, 9); circ(x - w * .22, y + 3, w * .16); circ(x + w * .08, y, w * .2); circ(x + w * .3, y + 5, w * .12); g.fill();
+}
+function drawBg() {
+  const q = Math.max(0, Math.min(1, -(cam + H * .5) / GOAL)); let i = 0; while (i < STOPS.length - 2 && q > STOPS[i + 1][0]) i++;
+  const [a, b] = [STOPS[i], STOPS[i + 1]], f = Math.max(0, Math.min(1, (q - a[0]) / (b[0] - a[0])));
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, mix(a[1], b[1], f)); gr.addColorStop(1, mix(a[2], b[2], f)); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const n = Math.max(0, (q - .5) / .3); if (n > 0) { g.fillStyle = '#fff3c9'; for (const s of sky) { g.globalAlpha = Math.min(1, n) * (.5 + .5 * Math.sin(t * 2 + s.x * 40)); g.beginPath(); circ(s.x * W, (((s.y * H - cam * s.d) % H) + H) % H, s.r); g.fill(); } }
+  g.globalAlpha = .3 * Math.max(0, 1 - q * 1.5); g.fillStyle = '#fff'; for (const c of puffs) { const y = (((c.y * (H + 200) - cam * .22) % (H + 200)) + H + 200) % (H + 200) - 100, x = c.x * W; g.beginPath(); circ(x, y, 34 * c.s); circ(x + 40 * c.s, y + 8, 26 * c.s); circ(x - 40 * c.s, y + 10, 24 * c.s); g.fill(); } g.globalAlpha = 1;
+  // sun, then a moon that grows as you climb
+  const sy = 130 - cam * .05 - H * .03; if (sy < H + 100) { g.fillStyle = '#ffc93c'; g.beginPath(); circ(W * .18, sy, 44); g.fill(); }
+  if (q > .5 && q < .965) { g.globalAlpha = Math.min(1, (q - .5) * 8) * Math.min(1, (.965 - q) * 40); const r = 26 + (q - .5) * 150; g.fillStyle = '#fff3c9'; g.beginPath(); circ(W * .5, 150, r); g.fill(); g.fillStyle = '#ecd9a0'; g.beginPath(); circ(W * .5 - r * .35, 150 - r * .2, r * .2); circ(W * .5 + r * .3, 150 + r * .3, r * .26); circ(W * .5 + r * .25, 150 - r * .45, r * .12); g.fill(); g.globalAlpha = 1; }
+}
+function drawPlat(q) {
+  const y = q.y - cam; if (y < -120 || y > H + 120) return;
+  if (q.k === 'ground') { g.fillStyle = '#5aa84e'; g.beginPath(); g.ellipse(q.x, y + 330, W * .9 + 200, 330, 0, 0, 7); g.fill(); g.fillStyle = '#7cc06a'; g.beginPath(); g.ellipse(q.x, y + 345, W * .9 + 200, 330, 0, 0, 7); g.fill(); for (let i = -5; i < 6; i++) { const x = q.x + i * 76 + 22, yy = y + 46 + (i * i) % 5 * 8; g.fillStyle = i % 2 ? '#f0385b' : '#ffc93c'; g.beginPath(); for (let a = 0; a < 5; a++) circ(x + 7 * Math.cos(a * 1.257), yy + 7 * Math.sin(a * 1.257), 5.5); g.fill(); g.fillStyle = '#fff6e6'; g.beginPath(); circ(x, yy, 4.5); g.fill(); } return; }
+  if (q.k === 'moon' || q.k === 'moonlet') { g.fillStyle = '#fff3c9'; g.beginPath(); g.ellipse(q.x, y + 700, W * .9 + 260, 700, 0, 0, 7); g.fill(); g.fillStyle = '#ecd9a0'; [[-150, 70, 40], [60, 110, 58], [170, 50, 24], [-40, 46, 16], [-250, 150, 50], [290, 150, 44]].forEach(([x, d, r]) => { g.beginPath(); g.ellipse(q.x + x, y + d, r, r * .36, 0, 0, 7); g.fill(); }); if (q.k === 'moonlet') return; g.fillStyle = '#4a1030'; g.fillRect(q.x + 92, y - 108, 6, 116); g.fillStyle = '#f0385b'; g.beginPath(); g.moveTo(q.x + 98, y - 108); g.quadraticCurveTo(q.x + 130, y - 118 + Math.sin(t * 3) * 6, q.x + 162, y - 102); g.lineTo(q.x + 162, y - 60); g.quadraticCurveTo(q.x + 130, y - 76 + Math.sin(t * 3) * 6, q.x + 98, y - 66); g.fill(); return; }
+  g.globalAlpha = Math.max(0, q.a);
+  if (q.k === 'rain') { cloud(q.x, y, q.w, '#8a8fb0', '#6c7196'); g.strokeStyle = '#6fc0f0'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (let i = -1; i < 2; i++) { const d = (t * 60 + i * 9 + 20) % 22; g.moveTo(q.x + i * q.w * .28, y + 28 + d); g.lineTo(q.x + i * q.w * .28, y + 34 + d); } g.stroke(); }
+  else if (q.k === 'spring') { q.b = (q.b || 0) * .9; const h = 26 - q.b * 16; cloud(q.x, y + 24, q.w, '#fff', '#dcecf5'); g.fillStyle = '#fff6e6'; g.fillRect(q.x - 11, y + 24 - h + 10, 22, h); g.fillStyle = '#f0385b'; g.beginPath(); g.ellipse(q.x, y + 24 - h + 12, 38, 22, 0, Math.PI, 0); g.fill(); g.fillStyle = '#fff6e6'; g.beginPath(); circ(q.x - 17, y + 24 - h + 4, 4.5); circ(q.x + 3, y + 24 - h - 1, 5.5); circ(q.x + 21, y + 24 - h + 5, 4); g.fill(); }
+  else if (q.k === 'move') { cloud(q.x, y, q.w, '#ffc2d9', '#ff8fb8'); g.fillStyle = '#4a1030'; g.beginPath(); circ(q.x - 9, y + 9, 2.8); circ(q.x + 9, y + 9, 2.8); g.fill(); g.strokeStyle = '#4a1030'; g.lineWidth = 2.5; g.beginPath(); g.arc(q.x, y + 11, 4, .2, 2.9); g.stroke(); }
+  else cloud(q.x, y, q.w, '#fff', '#dcecf5');
+  g.globalAlpha = 1;
+}
+function drawRiddle(r) {
+  if (r.done) return; const y = r.y - cam + Math.sin(t * 2) * 5; if (y < -60 || y > H + 60) return;
+  for (const o of r.opts) { g.fillStyle = '#d99a00'; g.beginPath(); circ(o.x, y + 4, 33); g.fill(); g.fillStyle = '#ffc93c'; g.beginPath(); circ(o.x, y, 33); g.fill(); g.fillStyle = '#fff6e6'; g.beginPath(); circ(o.x, y, 26); g.fill(); g.fillStyle = '#4a1030'; g.font = '600 36px Fredoka'; g.textAlign = 'center'; g.fillText(o.c, o.x, y + 12); }
+}
+const starP = new Path2D(A.star(0, 0, 14));
+function drawItem(i) {
+  if (i.got) return; const y = i.y - cam; if (y < -60 || y > H + 60) return; g.save(); g.translate(i.x, y);
+  if (i.k === 'star') { g.scale(Math.cos(t * 3 + i.y) * .35 + .75, 1); g.fillStyle = '#ffb000'; g.fill(starP); g.scale(.6, .6); g.fillStyle = '#ffe08a'; g.fill(starP); }
+  else { g.translate(0, Math.sin(t * 2) * 5); balloons(); }
+  g.restore();
+}
+function balloons() { g.strokeStyle = '#4a1030'; g.lineWidth = 2; g.beginPath(); [-18, 0, 18].forEach(x => { g.moveTo(x, 4); g.lineTo(0, 44); }); g.stroke(); [[-20, 0, '#f0385b'], [20, -2, '#2bb3a3'], [0, -16, '#ffc93c']].forEach(([x, y, c]) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 17, 21, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff90'; g.beginPath(); g.ellipse(x - 6, y - 8, 3.5, 6, .5, 0, 7); g.fill(); }); }
+function drawCrow(c) {
+  const y = c.y - cam; if (y < -60 || y > H + 60) return; g.save(); g.translate(c.x, y); g.scale(c.v > 0 ? 1 : -1, c.dead ? -1 : 1); const f = Math.sin(t * 13 + c.ph0) || Math.sin(t * 13);
+  g.fillStyle = '#4a1030'; g.beginPath(); g.ellipse(0, 0, 26, 20, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-20, -4); g.lineTo(-42, -12); g.lineTo(-38, 8); g.fill();
+  g.fillStyle = '#7b3558'; g.beginPath(); g.moveTo(-12, -4); g.quadraticCurveTo(-18, -30 * f - 4, -32, -32 * f); g.quadraticCurveTo(-2, -16 * f, 10, -2); g.fill();
+  g.fillStyle = '#ffc93c'; g.beginPath(); g.moveTo(22, -6); g.lineTo(42, 2); g.lineTo(21, 8); g.fill(); g.fillStyle = '#fff'; g.beginPath(); circ(12, -6, 7); g.fill(); g.fillStyle = '#4a1030'; g.beginPath(); circ(14, -5, 3.2); g.fill(); g.strokeStyle = '#4a1030'; g.lineWidth = 4; g.beginPath(); g.moveTo(4, -16); g.lineTo(19, -10); g.stroke(); g.restore();
+}
+function drawPet() {
+  const im = imgs[power][p.boost > 0 || landed || p.vy < -700 ? 1 : 0]; if (!im.complete) return; const w = 78, h = w * 475 / 400, sx = 1 + p.sq * .22 - Math.min(.1, Math.abs(p.vy) / 9000), sy = 1 - p.sq * .25 + Math.min(.12, Math.abs(p.vy) / 8000);
+  g.save(); g.translate(p.x, p.y - cam); if (p.boost > 0) { g.save(); g.translate(0, -118); g.scale(1.25, 1.25); balloons(); g.restore(); }
+  g.rotate(p.hit > 0 ? p.hit * 9 : p.vx * .0005); g.scale(sx * p.dir, sy); g.drawImage(im, -w / 2, -h + 5, w, h); g.restore();
+}
+function draw() {
+  g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); if (st === 'menu') { cam = -GOAL; drawBg(); drawPlat({ x: W / 2, y: cam + H * .87, k: 'moonlet' }); return; }
+  drawBg(); g.save(); g.translate(OX, 0);
+  plats.forEach(drawPlat); if (save.best > 30 && save.best < GOAL / 10 && st !== 'menu') { const y = -save.best * 10 - cam; if (y > 0 && y < H) { g.strokeStyle = '#fff6e6'; g.lineWidth = 3; g.setLineDash([10, 10]); g.beginPath(); g.moveTo(0, y); g.lineTo(FW, y); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff6e6'; g.font = '600 16px Fredoka'; g.textAlign = 'left'; g.fillText('השיא שלך', 8, y - 8); } }
+  riddles.forEach(drawRiddle); items.forEach(drawItem); crows.forEach(drawCrow); if (st !== 'menu') drawPet();
+  for (const q of parts) { g.globalAlpha = q.l; g.fillStyle = q.c; g.beginPath(); circ(q.x, q.y - cam, q.r); g.fill(); } g.globalAlpha = 1; g.restore();
+}
+let prev = 0, acc = 0;
+function loop(n) { const d = Math.min(.05, (n - prev) / 1000 || 0); prev = n; if (st === 'play' || st === 'won') { acc += d; while (acc > 1 / 120) { step(1 / 120); acc -= 1 / 120; if (st === 'over') break; } } else t += d; draw(); requestAnimationFrame(loop); }
+
+// ---------- flow ----------
+function play() { P.unlock(); reset(); st = 'play'; ['menu', 'end', 'paused'].forEach(i => $(i).classList.add('hidden')); $('hud').classList.remove('hidden'); $('track').classList.remove('hidden'); P.sfx.good(); }
+function finish(win) {
+  st = win ? 'won' : 'over'; const m = win ? GOAL / 10 : height(), rec = !win && m > save.best && save.best > 0, secs = Math.round(clock), bonus = win ? 50 : 0;
+  const fast = win && (!save.time || secs < save.time); if (fast) save.time = secs; save.best = Math.max(save.best, m); save.coins += coins + bonus; P.store.set(KEY, save);
+  const time = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  $('e-t').textContent = win ? 'נחתנו על הירח!' : rec ? 'שיא חדש!' : m > GOAL / 10 * .8 ? 'אוי, כמעט ירח!' : 'בּוּם!';
+  $('e-m').textContent = win ? `ב־${time(secs)} דקות${fast ? ', הכי מהר שלך' : ` (השיא: ${time(save.time)})`}` : `${m} מטר`;
+  const nxt = Object.keys(CREW).find(k => !save.own.includes(k)); const need = nxt && CREW[nxt][0] - save.coins;
+  $('e-p').textContent = `אספת ${coins + bonus} כוכבים. ` + (!nxt ? 'כל החיות כבר איתך.' : need > 0 ? `עוד ${need} ומשתחררת חיה חדשה.` : 'יש מספיק לחיה חדשה!');
+  if (win || rec) { P.confetti(win ? 110 : 50); P.sfx.win(); } else P.tone(400, .6, { type: 'sine', to: 90, vol: .16 });
+  setTimeout(() => { if (st === 'won' || st === 'over') $('end').classList.remove('hidden'); }, win ? 1600 : 350); $('word').className = 'hidden'; $('hud').classList.add('hidden'); $('track').classList.add('hidden');
+}
+function menu() { st = 'menu'; reset(); $('end').classList.add('hidden'); $('menu').classList.remove('hidden'); crew(); }
+function crew() {
+  $('bank').textContent = save.coins; $('power').textContent = CREW[save.pick][1];
+  $('crew').innerHTML = Object.entries(CREW).map(([k, [c]]) => { const own = save.own.includes(k); return `<button data-k="${k}" class="${k === save.pick ? 'on' : ''} ${own ? '' : 'locked'} ${!own && save.coins >= c ? 'can' : ''}" aria-label="${A.KINDS[k].name}">${A.svg(A.draw(k), '0 -50 400 475', 'class="a"')}<b>${own ? A.KINDS[k].name : `${c}<svg viewBox="0 0 24 24"><path d="${A.star(12, 12, 11)}" fill="#ffb000"/></svg>`}</b></button>`; }).join('');
+}
+$('crew').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; P.unlock(); const k = b.dataset.k, c = CREW[k][0];
+  if (!save.own.includes(k)) { if (save.coins < c) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); P.sfx.bad(); $('power').textContent = `${CREW[k][1]}. חסרים עוד ${c - save.coins} כוכבים`; return; } save.coins -= c; save.own.push(k); P.confetti(40); P.sfx.win(); } else P.sfx.tap();
+  save.pick = k; P.store.set(KEY, save); crew();
+});
+const aim = e => { target = (e.clientX / S) - OX; };
+cv.addEventListener('pointerdown', aim); cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') aim(e); });
+addEventListener('keydown', e => { keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') { if (st === 'menu') play(); else if (st === 'pause') resume(); else if (!$('end').classList.contains('hidden')) play(); } });
+addEventListener('keyup', e => { keys[e.code] = false; });
+const pause = () => { if (st === 'play') { st = 'pause'; keys = {}; $('paused').classList.remove('hidden'); } }, resume = () => { st = 'play'; $('paused').classList.add('hidden'); };
+$('pause').onclick = pause; $('resume').onclick = resume; document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+$('go').onclick = play; $('again').onclick = play; $('home').onclick = menu; document.querySelectorAll('.mute').forEach(P.muteButton);
+if (/^(localhost|127\.)/.test(location.hostname)) window.__moon = { step, draw, get s() { return { riddles, st, p, cam, plats, coins, h: height(), topY }; }, aim: x => { target = x; } };
+crew(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

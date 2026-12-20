@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8fd6cc">
+<title>הספא של החיות</title>
+<link rel="stylesheet" href="/shared/game.css">
+<style>
+  body { background:#8fd6cc; display:flex; flex-direction:column; }
+  .bar { position:relative; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 14px 0; flex:none; }
+  .bar h1 { font-size:min(clamp(34px,7vh,60px),11.5vw); text-align:center; flex:1; }
+
+  /* ---- waiting room ---- */
+  #room { flex:1; display:flex; flex-direction:column; min-height:0; background:linear-gradient(#8fd6cc 0 62%,#d98b5f 62% 63.5%,#f0b182 63.5%); }
+  .line { flex:1; min-height:0; display:grid; grid-template-columns:repeat(6,1fr); align-items:end; gap:0 8px; width:100%; max-width:1180px; margin:0 auto; padding:0 18px 4vh; }
+  .guest { position:relative; display:block; min-height:0; animation:peek .5s cubic-bezier(.2,.9,.3,1.2) backwards; }
+  .guest svg { width:100%; max-height:46vh; display:block; transform-origin:50% 100%; transition:transform .2s; }
+  .guest:hover svg { transform:scale(1.06); }
+  .guest:active svg { transform:scale(1.1,.9); }
+  @keyframes peek { from { transform:translateY(40px); opacity:0; } }
+  @media (max-aspect-ratio:1/1) {
+    #room { background:linear-gradient(#8fd6cc 0 78%,#d98b5f 78% 79%,#f0b182 79%); }
+    .line { grid-template-columns:repeat(2,1fr); align-content:center; gap:1.5vh 14px; padding-bottom:2vh; }
+    .guest svg { height:23vh; }
+  }
+
+  /* ---- treatment ---- */
+  #spa { flex:1; display:flex; flex-direction:column; min-height:0; position:relative; transition:background .4s; }
+  #stage { flex:1; min-height:0; width:100%; touch-action:none; display:block; }
+  #stage.tooling { cursor:none; }
+  .smile .eo { display:none; } .smile .eh { display:inline; }
+  #pet { transform-box:view-box; transform-origin:200px 415px; }
+  #pet.hop { animation:hop .6s cubic-bezier(.3,.7,.4,1); }
+  @keyframes hop { 25% { transform:scale(1.1,.86); } 55% { transform:translateY(-38px) scale(.95,1.07); } 80% { transform:scale(1.05,.95); } }
+  .drop { animation:drop .6s ease-in forwards; } @keyframes drop { to { transform:translateY(130px); opacity:0; } }
+  .puff { animation:puff .7s ease-out forwards; transform-box:fill-box; transform-origin:center; } @keyframes puff { to { transform:translateY(-50px) scale(2); opacity:0; } }
+  .tw { animation:tw .8s ease-out forwards; transform-box:fill-box; transform-origin:center; } @keyframes tw { 0% { transform:scale(0); } 50% { transform:scale(1.3) rotate(40deg); } 100% { transform:scale(0) rotate(90deg); } }
+  #tub { transition:transform .6s cubic-bezier(.6,-.2,.7,1); } #tub.away { transform:translateY(420px); }
+
+  .tray { position:relative; z-index:4; flex:none; background:var(--cream); padding:12px 12px max(14px,env(safe-area-inset-bottom)); border-radius:28px 28px 0 0; }
+  .tools { display:flex; justify-content:center; gap:22px; }
+  .tool { --p:0; position:relative; width:92px; height:92px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--teal) calc(var(--p)*1%),#ecdcc3 0); opacity:.45; transition:opacity .2s; }
+  .tool::before { content:''; position:absolute; inset:8px; border-radius:50%; background:var(--cream); }
+  .tool svg { position:relative; width:58px; height:58px; }
+  .tool.now { opacity:1; animation:nudge 1.6s ease-in-out infinite; }
+  .tool.done { opacity:1; --p:100; }
+  @keyframes nudge { 50% { transform:translateY(-6px); } }
+  .tabs { display:flex; justify-content:center; gap:8px; margin-bottom:10px; }
+  .tabs button { width:64px; height:52px; border-radius:16px; display:grid; place-items:center; }
+  .tabs button.on { background:var(--sun); }
+  .tabs svg { width:42px; height:42px; }
+  .items { display:flex; gap:10px; overflow-x:auto; padding:4px; scrollbar-width:none; touch-action:pan-x; }
+  .items::before,.items::after { content:''; margin:auto; }
+  .items button { flex:none; width:78px; height:78px; border-radius:20px; background:#fff; display:grid; place-items:center; box-shadow:inset 0 0 0 3px #ecdcc3; touch-action:pan-x; }
+  .items button.on { box-shadow:inset 0 0 0 5px var(--red); }
+  .items svg { width:62px; height:62px; pointer-events:none; }
+  .swatch { width:48px; height:48px; border-radius:50%; }
+  #wish { position:absolute; right:14px; top:76px; z-index:4; width:118px; height:104px; } #wish>svg { position:absolute; inset:0; width:100%; height:100%; } #wish .w { inset:12px 14px 26px; width:90px; height:66px; } #wish.in { animation:wish .5s cubic-bezier(.2,.9,.3,1.4); } @keyframes wish { from { transform:scale(0); } }
+  #snap { position:absolute; left:18px; top:72px; z-index:5; width:84px; height:84px; border-radius:50%; background:var(--red); color:#fff; display:grid; place-items:center; box-shadow:0 6px 0 var(--red-d); }
+  #snap:active { transform:translateY(5px); box-shadow:0 1px 0 var(--red-d); }
+  #snap svg { width:48px; height:48px; }
+
+  /* ---- photo + album ---- */
+  #flash { position:fixed; inset:0; background:#fff; z-index:30; pointer-events:none; opacity:0; } #flash.go { animation:fl .5s ease-out; } @keyframes fl { 0% { opacity:1; } }
+  .sheet { position:fixed; inset:0; z-index:20; background:#4a1030e6; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:20px; }
+  .photo { background:#fffdf8; padding:12px 12px 40px; border-radius:6px; }
+  .photo svg { display:block; width:100%; border-radius:3px; }
+  #shot .photo { width:min(320px,74vw,48vh); transform:rotate(-4deg); animation:develop .6s cubic-bezier(.2,.9,.3,1.2); } @keyframes develop { from { transform:translateY(60vh) rotate(14deg); } }
+  .row { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .row .big { display:grid; place-items:center; min-width:96px; } .row .big svg { width:38px; height:38px; }
+  #album { justify-content:flex-start; overflow-y:auto; touch-action:pan-y; } #album .top { width:100%; max-width:900px; display:flex; justify-content:space-between; align-items:center; color:var(--cream); } #album h2 { font-size:52px; }
+  #album .round { color:var(--ink); }
+  .wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:22px; width:100%; max-width:900px; padding-bottom:30px; }
+  .wall .photo { padding:8px 8px 26px; } .wall .photo:nth-child(3n) { transform:rotate(2.5deg); } .wall .photo:nth-child(3n+1) { transform:rotate(-2deg); }
+  .wall p { grid-column:1/-1; color:var(--cream); font-size:22px; text-align:center; padding-top:12vh; }
+  @media (max-height:520px) { .tool { width:66px; height:66px; } .tool svg { width:40px; height:40px; } .items button { width:60px; height:60px; } .items svg { width:48px; height:48px; } .tabs { margin-bottom:4px; } .tabs button { height:40px; } .tray { padding-top:6px; } }
+</style>
+</head>
+<body>
+<div id="room">
+  <div class="bar"><button class="round" id="album-btn" aria-label="אלבום התמונות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9.5" r="1.3" fill="currentColor"/></svg></button><h1>את מי מקלחים?</h1><button class="round mute"></button></div>
+  <div class="line" id="line"></div>
+</div>
+
+<div id="spa" class="hidden">
+  <div class="bar" style="position:absolute;inset:0 0 auto"><button class="round" id="back" aria-label="חזרה לחדר ההמתנה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button class="round mute"></button></div>
+  <button id="snap" class="hidden" aria-label="לצלם תמונה"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 4 7 6.5H4A2 2 0 0 0 2 8.5v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-10a2 2 0 0 0-2-2h-3L15.5 4Z"/><circle cx="12" cy="13" r="4.5" fill="#b91c42"/><circle cx="12" cy="13" r="2.6" fill="#fff"/></svg></button>
+  <button id="wish" class="hidden"></button>
+  <svg id="stage" viewBox="-60 -70 520 540" preserveAspectRatio="xMidYMax meet">
+    <g id="decor"></g><g id="pet"></g><g id="mud"></g><g id="wet"></g><g id="foam"></g><g id="tub"></g><g id="fx"></g><g id="hand" pointer-events="none"></g>
+  </svg>
+  <div class="tray">
+    <div class="tools" id="tools"></div>
+    <div id="dress" class="hidden"><div class="tabs" id="tabs"></div><div class="items" id="items"></div></div>
+  </div>
+</div>
+
+<div id="shot" class="sheet hidden"><div class="photo" id="shot-pic"></div><div class="row">
+  <button class="big sun" id="more" aria-label="להמשיך להלביש"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" transform="matrix(-1 0 0 1 24 0)"/></svg></button>
+  <button class="big" id="next">מי הבא בתור?</button></div></div>
+<div id="album" class="sheet hidden"><div class="top"><h2>האלבום</h2><button class="round" id="album-x" aria-label="סגירה"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="wall" id="wall"></div></div>
+<div id="flash"></div>
+
+<script src="/shared/animals.js"></script>
+<script src="/shared/pinky.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), A = Animals, P = Pinky, NS = 'http://www.w3.org/2000/svg';
+const ALBUM = 'pinky_salon_album';
+const FURS = [null, '#ff8fb8', '#7ad3c2', '#8fc1ff', '#c6a5ea', '#ffd95c'];
+const BGS = [['#8fd6cc', '#f0b182'], ['#ffc2d9', '#f0385b'], ['#ffd977', '#e98a3a'], ['#3b3a6f', '#26254f'], ['#a9d8f5', '#7cc06a']];
+const TOOL = {
+  soap: '<rect x="8" y="24" width="84" height="52" rx="20" fill="#ffc93c"/><g fill="#d99a00"><circle cx="30" cy="42" r="6"/><circle cx="56" cy="56" r="7"/><circle cx="74" cy="38" r="5"/><circle cx="34" cy="62" r="4"/></g><g fill="#fff"><circle cx="22" cy="78" r="13"/><circle cx="46" cy="83" r="15"/><circle cx="72" cy="79" r="13"/></g>',
+  rinse: '<path d="M58 40 Q84 44 84 96" fill="none" stroke="#f0385b" stroke-width="12" stroke-linecap="round"/><path d="M14 22 L52 10 Q68 26 62 44 L24 56Z" fill="#f0385b"/><path d="M10 24 Q4 42 20 58" stroke="#b91c42" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M8 66v12M22 70v14M-2 52v8" stroke="#4fa8e8" stroke-width="7" stroke-linecap="round"/>',
+  dry: '<path d="M50 56 L62 94 Q64 98 70 97 L78 95 Q84 93 82 88 L72 52Z" fill="#1c8577"/><path d="M18 22 L62 14 Q92 14 92 38 Q92 62 62 62 L18 54Z" fill="#2bb3a3"/><rect x="6" y="18" width="15" height="40" rx="6" fill="#4a1030"/><circle cx="66" cy="38" r="12" fill="#fff6e6"/>',
+};
+const ORDER = ['soap', 'rinse', 'dry'];
+const SAY = { soap: 'איזה לכלוך! משפשפים בסבון', rinse: 'עכשיו שוטפים את הקצף', dry: 'ברר, רטוב! מייבשים', dress: 'נקי ונוצץ! מה נלבש?' };
+const inBody = (x, y) => ((x - 200) / 98) ** 2 + ((y - 165) / 86) ** 2 < 1 || ((x - 200) / 100) ** 2 + ((y - 315) / 90) ** 2 < 1;
+
+let kind, look, phase, mud = [], foam = [], wet = [], rubbed = 0, last = null, down = false, tab = 'hat', resting, wish = null, granted = 0;
+
+function el(parent, html, life) {
+  const g = document.createElementNS(NS, 'g'); g.innerHTML = html; parent.appendChild(g);
+  if (life) setTimeout(() => g.remove(), life);
+  return g;
+}
+const paintPet = () => { $('pet').innerHTML = A.draw(kind, look); };
+const blob = (x, y, r) => { let d = ''; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, q = r * (.75 + Math.random() * .45); d += `<circle cx="${x + Math.cos(a) * q * .6}" cy="${y + Math.sin(a) * q * .6}" r="${q * .55}"/>`; } return `<g fill="#8a5a3c">${d}<circle cx="${x}" cy="${y}" r="${r * .7}"/></g><circle cx="${x - r * .2}" cy="${y - r * .2}" r="${r * .22}" fill="#a87550"/>`; };
+
+// ---------- waiting room ----------
+Object.keys(A.KINDS).forEach((k, i) => {
+  const b = document.createElement('button'); b.className = 'guest'; b.style.animationDelay = i * .06 + 's'; b.setAttribute('aria-label', A.KINDS[k].name);
+  const spots = [[150, 120, 20], [262, 205, 17], [160, 300, 22], [240, 350, 18]].map(s => blob(...s)).join('');
+  b.innerHTML = A.svg(A.draw(k) + spots);
+  b.onclick = () => { P.unlock(); P.sfx.good(); start(k); };
+  $('line').appendChild(b);
+});
+
+function start(k) {
+  kind = k; look = { hat: null, glasses: null, neck: null, fur: null, bg: 0 }; foam = []; wet = [];
+  ['mud', 'foam', 'wet', 'fx'].forEach(i => $(i).innerHTML = '');
+  paintPet();
+  mud = [[140, 110, 27], [262, 128, 24], [200, 228, 20], [118, 180, 20], [285, 190, 20], [150, 290, 28], [248, 285, 26], [200, 345, 28], [200, 90, 20]].map(([x, y, r]) => ({ x, y, hp: 1, el: el($('mud'), blob(x, y, r)) }));
+  scene(0);
+  $('tub').classList.remove('away');
+  $('tub').innerHTML = '<path d="M28 330 H372 Q372 448 304 448 H96 Q28 448 28 330Z" fill="#fff6e6"/><path d="M28 330 H372 Q371 352 367 370 H33 Q29 352 28 330Z" fill="#ffdfe9"/><rect x="10" y="316" width="380" height="28" rx="14" fill="#f0385b"/><ellipse cx="110" cy="452" rx="26" ry="14" fill="#ffc93c"/><ellipse cx="290" cy="452" rx="26" ry="14" fill="#ffc93c"/>';
+  $('room').classList.add('hidden'); $('spa').classList.remove('hidden'); $('shot').classList.add('hidden'); $('snap').classList.add('hidden'); $('wish').classList.add('hidden'); wish = null; granted = 0;
+  $('dress').classList.add('hidden'); $('tools').classList.remove('hidden');
+  setPhase('soap');
+}
+function scene(i) {
+  const [wall, floor] = BGS[i];
+  $('spa').style.background = `linear-gradient(${wall} 0 72%, ${floor} 72%)`;
+  const dots = i === 3 ? '#fff6e6' : '#ffffff';
+  $('decor').innerHTML = [[-20, 20], [20, 120], [-30, 230], [400, 10], [440, 120], [395, 225]].map(([x, y], n) =>
+    i === 3 ? `<path d="${A.star(x, y, 12 + n % 3 * 4)}" fill="#ffc93c"/>` : i === 1 ? `<path d="${A.heart(x, y, 15)}" fill="${dots}" opacity=".7"/>` : `<circle cx="${x}" cy="${y}" r="${12 + n % 3 * 7}" fill="${dots}" opacity=".45"/><circle cx="${x - 5}" cy="${y - 5}" r="4" fill="#fff"/>`).join('') + '<ellipse cx="200" cy="420" rx="170" ry="24" fill="#4a1030" opacity=".14"/>';
+}
+
+// ---------- washing ----------
+function setPhase(p) {
+  phase = p; rubbed = 0; P.say(SAY[p]);
+  $('tools').innerHTML = ORDER.map((t, i) => `<button class="tool ${t === p ? 'now' : ''} ${ORDER.indexOf(p) > i || p === 'dress' ? 'done' : ''}" data-t="${t}" aria-label="${{ soap: 'סבון', rinse: 'מקלחת', dry: 'פן' }[t]}"><svg viewBox="-4 0 104 100">${TOOL[t]}</svg></button>`).join('');
+  $('hand').innerHTML = TOOL[p] ? `<g id="held" transform="translate(290 190)">${TOOL[p]}</g>` : '';
+  $('stage').classList.toggle('tooling', p !== 'dress');
+  if (p === 'dry') wet = [[140, 120], [185, 95], [250, 110], [120, 170], [280, 180], [160, 215], [240, 220], [130, 290], [200, 280], [265, 300], [170, 320], [235, 330]].map(([x, y]) => ({ x, y, hp: 1, el: el($('wet'), `<path d="M${x} ${y - 17} Q${x + 15} ${y + 4} ${x} ${y + 12} Q${x - 15} ${y + 4} ${x} ${y - 17}Z" fill="#4fa8e8"/><circle cx="${x - 3}" cy="${y + 3}" r="3" fill="#fff"/>`) }));
+  if (p === 'dress') {
+    $('tub').classList.add('away'); $('pet').classList.add('hop', 'smile'); setTimeout(() => $('pet').classList.remove('hop', 'smile'), 1500);
+    sparkle(12); P.sfx.win();
+    setTimeout(() => { if (phase !== 'dress') return; $('tools').classList.add('hidden'); $('dress').classList.remove('hidden'); $('snap').classList.remove('hidden'); tab = 'hat'; wardrobe(); makeWish(); }, 900);
+  }
+}
+function sparkle(n) { for (let i = 0; i < n; i++) setTimeout(() => el($('fx'), `<path class="tw" d="${A.star(80 + Math.random() * 240, 40 + Math.random() * 340, 12 + Math.random() * 12)}" fill="#fff"/>`, 850), i * 60); }
+const progress = v => { const t = document.querySelector('.tool.now'); if (t) t.style.setProperty('--p', Math.round(v * 100)); };
+const wear = (list, x, y, r, amt) => list.forEach(m => { if (m.hp > 0 && Math.hypot(m.x - x, m.y - y) < r) { m.hp -= amt; m.el.style.opacity = Math.max(0, m.hp); if (m.hp <= 0) { m.el.remove(); P.sfx.pop(); } } });
+const left = l => l.reduce((s, m) => s + Math.max(0, m.hp), 0) / l.length;
+
+function rub(x, y, dist) {
+  if (!TOOL[phase]) return;
+  rubbed += dist; const tick = rubbed > 14; if (tick) rubbed = 0;
+  if (tick) { $('pet').classList.add('smile'); clearTimeout(resting); resting = setTimeout(() => $('pet').classList.remove('smile'), 500); }
+  if (phase === 'soap') {
+    wear(mud, x, y, 58, dist * .007);
+    if (tick) {
+      P.hiss(.08, 1800 + Math.random() * 900, .06);
+      const bx = x + (Math.random() - .5) * 70, by = y + (Math.random() - .5) * 60, r = 12 + Math.random() * 16;
+      if (foam.length < 75 && inBody(bx, by)) foam.push({ x: bx, y: by, hp: 1, el: el($('foam'), `<circle cx="${bx}" cy="${by}" r="${r}" fill="#fff"/><circle cx="${bx + r * .2}" cy="${by + r * .2}" r="${r * .72}" fill="#e5f4fb"/><circle cx="${bx - r * .3}" cy="${by - r * .3}" r="${r * .25}" fill="#fff"/>`) });
+    }
+    progress(1 - left(mud));
+    if (left(mud) === 0) { if (!foam.length) setPhase('dry'); else setPhase('rinse'); }
+  } else if (phase === 'rinse') {
+    if (tick) { P.hiss(.14, 3800, .05); for (let i = 0; i < 3; i++) { const dx = x - 30 + Math.random() * 60; el($('fx'), `<path class="drop" d="M${dx} ${y} v16" stroke="#4fa8e8" stroke-width="6" stroke-linecap="round"/>`, 600); } }
+    wear(foam, x, y + 22, 62, dist * .02);
+    progress(1 - left(foam)); if (left(foam) === 0) setPhase('dry');
+  } else {
+    if (tick) { P.hiss(.16, 700, .07); el($('fx'), `<circle class="puff" cx="${x - 20 + Math.random() * 40}" cy="${y}" r="9" fill="#fff" opacity=".7"/>`, 700); }
+    wear(wet, x, y, 62, dist * .013);
+    progress(1 - left(wet)); if (left(wet) === 0) setPhase('dress');
+  }
+}
+const stage = $('stage');
+const fit = () => stage.setAttribute('viewBox', innerWidth < innerHeight ? '-12 -70 424 540' : '-60 -70 520 540'); addEventListener('resize', fit); fit();
+const pos = e => { const m = stage.getScreenCTM(); return { x: (e.clientX - m.e) / m.a, y: (e.clientY - m.f) / m.d }; };
+const holdAt = p => { const h = $('held'); if (h) h.setAttribute('transform', `translate(${p.x - 45} ${p.y - 45})`); };
+stage.addEventListener('pointerdown', e => {
+  P.unlock(); down = true; last = pos(e); holdAt(last); try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  if (phase === 'dress') { if (inBody(last.x, last.y)) tickle(); } else rub(last.x, last.y, 16);
+});
+stage.addEventListener('pointermove', e => { const p = pos(e); holdAt(p); if (!down || !last) return; const d = Math.min(60, Math.hypot(p.x - last.x, p.y - last.y)); last = p; rub(p.x, p.y, d); });
+['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, () => { down = false; }));
+// tapping the tool itself helps out: one scrub on the next dirty spot
+$('tools').addEventListener('click', e => { const b = e.target.closest('.now'); if (!b) return; P.unlock(); const l = { soap: mud, rinse: foam, dry: wet }[phase].find(m => m.hp > 0); if (!l) return; const y = l.y - (phase === 'rinse' ? 22 : 0); holdAt({ x: l.x, y }); rub(l.x, y, 60); });
+function tickle() { P.tone(700, .1, { to: 1100 }); P.tone(800, .1, { to: 1250, at: .12 }); const c = $('pet').classList; c.remove('hop'); void $('pet').getBoundingClientRect(); c.add('hop', 'smile'); clearTimeout(resting); resting = setTimeout(() => c.remove('hop', 'smile'), 700); }
+
+// ---------- dressing up ----------
+const TABS = { hat: A.HATS, glasses: A.GLASSES, neck: A.NECK, fur: FURS, bg: BGS };
+const BOX = { hat: '70 -60 260 190', glasses: '110 110 180 110', neck: '105 225 190 130' };
+const ICONS = { hat: `<svg viewBox="125 -8 150 115">${A.HATS.crown}</svg>`, glasses: `<svg viewBox="${BOX.glasses}">${A.GLASSES.heart}</svg>`, neck: `<svg viewBox="${BOX.neck}">${A.NECK.bowtie}</svg>`,
+  fur: '<svg viewBox="0 0 100 100"><path d="M38 8 h24 v20 h-24Z" fill="#4a1030"/><rect x="24" y="26" width="52" height="66" rx="14" fill="#ff8fb8"/><circle cx="50" cy="60" r="16" fill="#fff6e6"/></svg>',
+  bg: '<svg viewBox="0 0 100 100"><rect x="8" y="14" width="84" height="72" rx="10" fill="#a9d8f5"/><circle cx="70" cy="34" r="10" fill="#ffc93c"/><path d="M8 70 L36 44 L58 68 L70 58 L92 76 Q92 86 82 86 H18 Q8 86 8 76Z" fill="#5aa84e"/></svg>' };
+const TAB_NAME = { hat: 'כובעים', glasses: 'משקפיים', neck: 'צעיפים', fur: 'צבע פרווה', bg: 'רקע' };
+const NONE = '<svg viewBox="0 0 24 24" fill="none" stroke="#c9b495" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>';
+function wardrobe() {
+  $('tabs').innerHTML = Object.keys(TABS).map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${ICONS[t]}</button>`).join('');
+  let h;
+  if (tab === 'fur') h = FURS.map((c, i) => `<button data-v="${i}" class="${look.fur === c ? 'on' : ''}" aria-label="צבע ${i + 1}"><span class="swatch" style="background:${c || A.KINDS[kind].fur}"></span></button>`);
+  else if (tab === 'bg') h = BGS.map((c, i) => `<button data-v="${i}" class="${look.bg === i ? 'on' : ''}" aria-label="רקע ${i + 1}"><span class="swatch" style="border-radius:12px;background:linear-gradient(${c[0]} 65%,${c[1]} 65%)"></span></button>`);
+  else h = [`<button data-v="" class="${look[tab] ? '' : 'on'}" aria-label="בלי">${NONE}</button>`, ...Object.entries(TABS[tab]).map(([k, s], i) => `<button data-v="${k}" class="${look[tab] === k ? 'on' : ''}" aria-label="${TAB_NAME[tab]} ${i + 1}"><svg viewBox="${BOX[tab]}">${s}</svg></button>`)];
+  $('items').innerHTML = h.join('');
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; P.sfx.tap(); wardrobe(); $('items').scrollLeft = 0; });
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v;
+  if (tab === 'fur') look.fur = FURS[v]; else if (tab === 'bg') { look.bg = +v; scene(look.bg); } else look[tab] = v || null;
+  paintPet(); tickle(); checkWish(); $('items').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+});
+
+// ---------- wishes: the animal pictures (and says) what it would like to wear ----------
+const SPOKEN = { hat: { crown: 'כתר', party: 'כובע מסיבה', flowers: 'זר פרחים', wizard: 'כובע של קוסם', bow: 'סרט אדום', straw: 'כובע קש' }, glasses: { star: 'משקפי כוכבים', heart: 'משקפי לבבות', round: 'משקפיים עגולים', shades: 'משקפי שמש' }, neck: { bowtie: 'פפיון', scarf: 'צעיף', pearls: 'שרשרת פנינים', bandana: 'בנדנה כחולה' }, fur: ['', 'פרווה ורודה', 'פרווה ירוקה', 'פרווה כחולה', 'פרווה סגולה', 'פרווה צהובה'] };
+function makeWish() {
+  if (granted >= 3) { wish = null; $('wish').classList.add('hidden'); return; }
+  const t = ['hat', 'fur', 'glasses', 'neck'].filter(t => !wish || t !== wish.t)[Math.random() * (wish ? 3 : 4) | 0];
+  const opts = (t === 'fur' ? FURS.map((_, i) => i).slice(1) : Object.keys(TABS[t])).filter(v => (t === 'fur' ? FURS[v] : v) !== look[t] && !(t === 'fur' && kind === 'lion' && v === 5));
+  wish = { t, v: opts[Math.random() * opts.length | 0] };
+  const w = t === 'fur' ? `<svg class="w" viewBox="0 0 100 70"><circle cx="50" cy="36" r="27" fill="${FURS[wish.v]}"/></svg>` : `<svg class="w" viewBox="${BOX[t]}">${TABS[t][wish.v]}</svg>`;
+  $('wish').innerHTML = '<svg viewBox="-4 0 136 108"><path d="M22 78 a20 20 0 0 1 -6 -38 a26 26 0 0 1 36 -28 a30 30 0 0 1 48 14 a24 24 0 0 1 -4 52Z" fill="#fff"/><circle cx="30" cy="90" r="7" fill="#fff"/><circle cx="17" cy="100" r="4" fill="#fff"/></svg>' + w;
+  $('wish').setAttribute('aria-label', 'בקשה: ' + SPOKEN[t][wish.v]); const c = $('wish').classList; c.remove('hidden', 'in'); void $('wish').offsetWidth; c.add('in'); askWish();
+}
+const askWish = () => wish && P.say('אפשר בבקשה ' + SPOKEN[wish.t][wish.v] + '?');
+$('wish').onclick = () => { P.sfx.pop(); askWish(); };
+function checkWish() {
+  if (!wish || (wish.t === 'fur' ? look.fur !== FURS[wish.v] : look[wish.t] !== wish.v)) return;
+  granted++; $('wish').classList.add('hidden'); P.confetti(24); sparkle(8); P.sfx.win(); P.say(granted < 3 ? 'תודה! בדיוק מה שרציתי' : 'וואו, עכשיו הכול מושלם! מצלמים?');
+  const k = kind; setTimeout(() => { if (phase === 'dress' && kind === k) makeWish(); }, 2400);
+}
+
+// ---------- photos ----------
+const picture = p => A.svg(`<rect x="-20" y="-60" width="440" height="500" fill="${BGS[p.bg][0]}"/><rect x="-20" y="360" width="440" height="90" fill="${BGS[p.bg][1]}"/>` + A.draw(p.kind, { ...p, mood: 'happy' }), '-20 -60 440 500');
+$('snap').onclick = () => {
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  P.hiss(.08, 5000, .12); P.tone(1400, .05); const p = { kind, ...look };
+  P.store.set(ALBUM, [p, ...P.store.get(ALBUM, [])].slice(0, 24));
+  $('shot-pic').innerHTML = picture(p); $('shot').classList.remove('hidden'); P.confetti(50); setTimeout(P.sfx.win, 200); P.say('איזה יופי!');
+};
+$('more').onclick = () => $('shot').classList.add('hidden');
+const toRoom = () => { phase = null; $('shot').classList.add('hidden'); $('spa').classList.add('hidden'); $('room').classList.remove('hidden'); P.sfx.tap(); };
+$('next').onclick = toRoom; $('back').onclick = toRoom;
+$('album-btn').onclick = () => { const l = P.store.get(ALBUM, []); $('wall').innerHTML = l.length ? l.map(p => `<div class="photo">${picture(p)}</div>`).join('') : '<p>עוד אין כאן תמונות. מקלחים, מלבישים ומצלמים!</p>'; $('album').classList.remove('hidden'); P.sfx.tap(); };
+$('album-x').onclick = () => $('album').classList.add('hidden');
+document.querySelectorAll('.mute').forEach(P.muteButton);
+})();
+</script>
+</body>
+</html>
