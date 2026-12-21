@@ -38,29 +38,64 @@ window.Pinky = (function () {
       },
     };
   }
-  // Quiet music-box background. notes: semitones from root, null = rest.
-  let tune = null;
+  // Background music: a soft wooden mallet (two sine partials, quick attack, long ring) over a slow bass,
+  // through a warm filter and a short echo. notes: semitones from root, null = rest.
+  let tune = null, bus = null;
+  function room() {
+    const c = ctx(); if (!c) return null; if (bus) return bus;
+    const warm = c.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 2200; warm.Q.value = .4;
+    const echo = c.createDelay(1), back = c.createGain(), wet = c.createGain(); echo.delayTime.value = .27; back.gain.value = .28; wet.gain.value = .22;
+    bus = c.createGain(); bus.connect(warm); warm.connect(c.destination); warm.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(c.destination);
+    return bus;
+  }
+  function mallet(f, t, vol, ring = 1.1) {
+    const c = ac, out = room(); if (!out) return; const g = c.createGain(); g.connect(out);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + ring);
+    [[1, 1], [4.01, .12], [2, .25]].forEach(([m, v]) => { const o = c.createOscillator(), h = c.createGain(); o.type = 'sine'; o.frequency.value = f * m; h.gain.setValueAtTime(v, t); if (m > 2) h.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(h).connect(g); o.start(t); o.stop(t + ring + .05); });
+  }
   function music(notes, { root = 262, beat = 300, vol = .022 } = {}) {
-    stopMusic(); let i = 0;
-    tune = setInterval(() => { if (document.hidden) return; const n = notes[i++ % notes.length]; if (n !== null) { const f = root * Math.pow(2, n / 12); tone(f, .7, { type: 'sine', vol }); tone(f * 2, .3, { type: 'sine', vol: vol * .35 }); } }, beat);
+    stopMusic(); if (!ctx()) return; let i = 0, next = ac.currentTime + .1; const step = beat / 1000, loud = vol * 4.2;
+    // look ahead and schedule on the audio clock, so the beat never wobbles
+    tune = setInterval(() => {
+      if (document.hidden) { next = ac.currentTime + .1; return; }
+      while (next < ac.currentTime + .25) {
+        if (!muted) {
+          const n = notes[i % notes.length]; if (n !== null) mallet(root * Math.pow(2, n / 12), next, loud * (i % 4 ? .8 : 1), Math.min(1.6, step * 3.2));
+          if (i % 4 === 0) mallet(root / 2 * Math.pow(2, (i / 4 % 2 ? 7 : 0) / 12), next, loud * .7, step * 3.6);
+        }
+        i++; next += step;
+      }
+    }, 60);
   }
   function stopMusic() { clearInterval(tune); tune = null; }
+  function stopMusicNow() { stopMusic(); }
   const buzz = (ms) => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(ms); };
 
   const sfx = {
-    tap: () => tone(520, .07, { vol: .1 }),
+    tap: () => tone(520, .07, { type: 'sine', vol: .1 }),
     pop: () => tone(380 + Math.random() * 300, .08, { type: 'sine', to: 900, vol: .1 }),
-    good: () => [660, 880].forEach((f, i) => tone(f, .14, { at: i * .08 })),
-    bad: () => tone(230, .25, { type: 'sine', to: 110, vol: .16 }),
-    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .22, { at: i * .1, vol: .15 })),
+    good: () => [660, 880].forEach((f, i) => tone(f, .18, { type: 'sine', at: i * .08, vol: .13 })),
+    bad: () => [392, 330].forEach((f, i) => tone(f, .2, { type: 'sine', at: i * .12, vol: .1 })),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .3, { type: 'sine', at: i * .1, vol: .13 })),
   };
 
   // Spoken Hebrew, for players who don't read yet. Silent when the device has no Hebrew voice.
+  // Every line the games say is recorded ahead of time with a natural voice (tools/voice.sh) as /voice/<key>.mp3.
+  // A line that has no clip falls back to the device's best Hebrew voice, at its natural pitch.
+  const key = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+  let voice = null;
+  function hush() { if (voice) { voice.pause(); voice = null; } if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function robot(text) {
+    if (!('speechSynthesis' in window)) return;
+    const all = speechSynthesis.getVoices().filter(v => /^(he|iw)/i.test(v.lang)); if (!all.length) return;
+    const v = all.find(v => /natural|neural|enhanced|premium|google/i.test(v.name)) || all[0];
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 1; u.pitch = 1; speechSynthesis.speak(u);
+  }
   function say(text) {
-    if (muted || !('speechSynthesis' in window)) return;
-    const v = speechSynthesis.getVoices().find(v => /^(he|iw)/i.test(v.lang)); if (!v) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .95; u.pitch = 1.15; speechSynthesis.speak(u);
+    if (muted || !text) return; hush(); text = String(text).trim();
+    const a = new Audio('/voice/' + key(text) + '.mp3'); voice = a; a.volume = .95;
+    a.onerror = () => { if (voice === a) { voice = null; robot(text); } };
+    a.play().catch(e => { if (e && e.name === 'NotAllowedError') return; });
   }
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
 
@@ -70,7 +105,7 @@ window.Pinky = (function () {
   };
   function muteButton(el) {
     const paint = () => { el.innerHTML = `<svg viewBox="0 0 24 24">${muted ? ICON.off : ICON.on}</svg>`; el.setAttribute('aria-label', muted ? 'להפעיל צלילים' : 'להשתיק צלילים'); };
-    el.addEventListener('click', () => { muted = !muted; store.set('pinky_muted', muted); if (muted && window.speechSynthesis) speechSynthesis.cancel(); paint(); sfx.tap(); });
+    el.addEventListener('click', () => { muted = !muted; store.set('pinky_muted', muted); if (muted) { hush(); stopMusicNow(); } paint(); sfx.tap(); });
     paint();
   }
 
@@ -86,5 +121,5 @@ window.Pinky = (function () {
   // Escape inside a game closes it, even though the keyboard focus is in the iframe
   if (parent !== window) addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('pinky:close', location.origin); });
 
-  return { loop, music, stopMusic, buzz, store, tone, hiss, sfx, say, muteButton, confetti, unlock: ctx };
+  return { loop, music, stopMusic, buzz, store, tone, hiss, sfx, say, hush, muteButton, confetti, unlock: ctx };
 })();

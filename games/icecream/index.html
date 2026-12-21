@@ -11,7 +11,7 @@
   canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   .awning { position:fixed; inset:0 0 auto; height:74px; z-index:2; pointer-events:none; background:repeating-linear-gradient(90deg,#f0385b 0 44px,#fff6e6 44px 88px); -webkit-mask:linear-gradient(#000 0 0) top/100% 54px no-repeat,radial-gradient(circle at 22px 0,#000 21.5px,#0000 22px) 0 53px/44px 22px repeat-x; mask:linear-gradient(#000 0 0) top/100% 54px no-repeat,radial-gradient(circle at 22px 0,#000 21.5px,#0000 22px) 0 53px/44px 22px repeat-x; }
   .bar { position:fixed; inset:0 0 auto; z-index:4; display:flex; justify-content:space-between; padding:10px 14px; pointer-events:none; } .bar button { pointer-events:auto; }
-  .screen { position:fixed; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2.6vh,26px); padding:84px 16px 20px; text-align:center; }
+  .screen { position:fixed; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(10px,2.6vh,26px); padding:84px 16px 20px; text-align:center; ; overflow-y:auto; touch-action:pan-y; }
   h1 { font-size:min(clamp(76px,18vh,150px),23vw); }
   .seats { display:flex; gap:14px; width:100%; max-width:620px; justify-content:center; }
   .seat { flex:1; max-width:290px; border-radius:28px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:10px; background:#ff8fb8; } .seat.b { background:#7ad3c2; }

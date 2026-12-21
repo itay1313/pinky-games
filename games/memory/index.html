@@ -9,7 +9,7 @@
 <style>
   body { background:#8fcdf5; }
   body::before { content:''; position:fixed; inset:38% -30% -60%; border-radius:50%; background:#7cc06a; } body::after { content:''; position:fixed; inset:52% 20% -70% -40%; border-radius:50%; background:#5aa84e; }
-  .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(14px,3.4vh,34px); padding:16px; text-align:center; }
+  .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(14px,3.4vh,34px); padding:16px; text-align:center; ; overflow-y:auto; touch-action:pan-y; }
   h1 { font-size:min(clamp(80px,19vh,160px),23vw); }
   .levels { display:flex; gap:16px; width:100%; max-width:760px; } .lv { flex:1; background:var(--cream); border-radius:28px; padding:14px 8px 16px; display:flex; flex-direction:column; align-items:center; gap:4px; box-shadow:0 8px 0 #4a103026; transition:transform .2s cubic-bezier(.3,1.6,.5,1); } .lv:hover { transform:translateY(-6px); } .lv:active { transform:scale(.95); }
   .lv svg { width:min(100%,190px); } .lv b { font-size:24px; font-weight:600; } .lv small { font-size:16px; min-height:22px; }

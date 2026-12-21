@@ -15,7 +15,8 @@
   #track { position:fixed; z-index:2; right:18px; top:84px; bottom:26px; width:8px; border-radius:8px; background:#fff6e640; }
   #track i { position:absolute; bottom:0; width:100%; border-radius:8px; background:var(--sun); height:0; }
   #track::before { content:''; position:absolute; top:-12px; left:-8px; width:24px; height:24px; border-radius:50%; background:#fff3c9; }
-  .screen { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2.4vh,22px); padding:20px; text-align:center; }
+  .screen { position:fixed; inset:0; z-index:5; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(10px,2.4vh,22px); padding:20px; text-align:center; overflow-y:auto; touch-action:pan-y; }
+  #menu { padding-top:max(72px,env(safe-area-inset-top)); }
   #menu h1 { font-size:min(clamp(84px,20vh,168px),25vw); color:#fff3c9; }
   #menu .how { font-size:20px; color:#fff6e6; }
   #power { min-height:28px; font-size:20px; font-weight:500; color:var(--sun); }
@@ -31,7 +32,8 @@
   .corner { position:absolute; top:12px; left:14px; } .bank { position:absolute; top:12px; right:14px; background:var(--cream); color:var(--ink); border-radius:16px; height:48px; padding:0 14px; display:flex; align-items:center; gap:8px; font-weight:600; font-size:20px; } .bank svg { width:24px; height:24px; }
   #end { background:#26254fd9; color:var(--cream); } #end h2 { font-size:min(clamp(72px,17vh,130px),18vw); color:#fff3c9; } #end p { font-size:22px; } #end .m { font-size:30px; font-weight:600; }
   .row { display:flex; gap:14px; }
-  @media (max-width:700px) { .crew { grid-template-columns:repeat(3,104px); } }
+  @media (max-width:700px) { .crew { grid-template-columns:repeat(3,min(104px,28vw)); } }
+  @media (max-height:720px) { .crew button { height:108px; } .crew svg.a { height:72px; } #menu h1 { font-size:min(76px,22vw); } }
   @media (max-height:560px) { .crew button { height:92px; } .crew svg.a { height:58px; } #menu h1 { font-size:64px; } #menu .how { display:none; } }
 </style>
 </head>
