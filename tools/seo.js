@@ -3,7 +3,7 @@
 // Writes: the JSON-LD and parents' FAQ in index.html, the <head> tags of every game page,
 // sitemap.xml and llms.txt.
 const fs = require('fs'), vm = require('vm'), root = __dirname + '/../';
-const SITE = 'https://pinky-games.vercel.app';
+const SITE = 'https://games.itaycode.com';
 const ctx = {}; vm.createContext(ctx); vm.runInContext(fs.readFileSync(root + 'games.js', 'utf8') + ';this.GAMES = GAMES', ctx);
 const GAMES = ctx.GAMES, today = new Date().toISOString().slice(0, 10);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -19,7 +19,7 @@ const FAQ = [
   ['צריך להתקין משהו?', 'לא. פותחים את האתר בטלפון, בטאבלט או במחשב ומשחקים. מי שרוצה יכול להוסיף אותו למסך הבית, והוא ייפתח כמו אפליקציה.'],
   ['אילו משחקים מלמדים משהו?', learn.map(g => `${g.title}: ${g.line}`).join('. ') + '.'],
   ['אפשר לשחק בשניים?', `כן. ${names(duo)} נבנו לשני שחקנים על אותו מסך, ובהוקי אפשר גם לשחק לבד נגד המחשב.`],
-  ['מה עם פרטיות?', 'האתר לא אוסף מידע על הילדים ואין בו חשבונות. ההתקדמות והמשחקים האהובים נשמרים רק במכשיר. גם זיהוי הציורים בסטודיו האופנה רץ בתוך הדפדפן ולא שולח כלום לשרת.'],
+  ['מה עם פרטיות?', 'האתר לא אוסף מידע על הילדים ואין בו חשבונות. ההתקדמות והמשחקים האהובים נשמרים רק במכשיר. גם זיהוי הציורים בסטודיו האופנה רץ בתוך הדפדפן ולא שולח כלום לשרת. אנחנו סופרים רק כמה פעמים נפתח כל משחק, בלי עוגיות ובלי לזהות אף אחד.'],
   ['באיזו שפה המשחקים?', 'בעברית. כל מה שהמשחקים אומרים מוקלט בקול, כך שגם ילדים שעוד לא קוראים יכולים לשחק לבד.'],
 ];
 
@@ -72,6 +72,7 @@ for (const g of GAMES.filter(g => !g.url.startsWith('http'))) {
     `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
+    `<script defer src="/_vercel/insights/script.js"></script>`,
   ].join('\n');
   h = h.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
   h = /<!-- seo -->/.test(h) ? swap(h, 'seo', tags) : h.replace(/(<title>[^<]*<\/title>)/, `$1\n<!-- seo -->\n${tags}\n<!-- /seo -->`);

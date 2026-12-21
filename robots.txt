@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /tools/
 
-Sitemap: https://pinky-games.vercel.app/sitemap.xml
+Sitemap: https://games.itaycode.com/sitemap.xml
