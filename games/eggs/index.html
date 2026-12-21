@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9c2">
+<title>ביצי הפתעה: משחק לילדים מגיל 2 | Pinky</title>
+<!-- seo -->
+<meta name="description" content="מקישים על ביצה, ומי שבוקע צריך אתכם. משחק בעברית לילדים מגיל 2, חינם, בלי פרסומות ובלי התקנה.">
+<link rel="canonical" href="https://pinky-games.vercel.app/games/eggs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pinky">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://pinky-games.vercel.app/games/eggs/">
+<meta property="og:title" content="ביצי הפתעה">
+<meta property="og:description" content="מקישים על ביצה, ומי שבוקע צריך אתכם. משחק בעברית לילדים מגיל 2, חינם, בלי פרסומות ובלי התקנה.">
+<meta property="og:image" content="https://pinky-games.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- /seo -->
+<link rel="stylesheet" href="/shared/game.css">
+<style>
+  :root { --st:env(safe-area-inset-top); --sb:env(safe-area-inset-bottom); --sl:env(safe-area-inset-left); --sr:env(safe-area-inset-right); --wall:#ffd9c2; --dot:#ffc9ab; --rug:#f59d7c; }
+  body { background:var(--wall); }
+
+  /* ---- the nursery: polka-dot wall, an arched window, a round rug ---- */
+  #room { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+    background:radial-gradient(var(--dot) 17%, transparent 18%) 0 0/72px 72px, radial-gradient(var(--dot) 17%, transparent 18%) 36px 36px/72px 72px, var(--wall); transition:filter 1.6s; }
+  #room i { position:absolute; display:block; }
+  .win { top:calc(76px + var(--st)); left:5%; width:min(24vw,22vh,170px); aspect-ratio:3/4; border-radius:999px 999px 18px 18px; background:#9fd8f5; box-shadow:inset 0 0 0 10px #fff6e6, 0 6px 0 #e9b394; overflow:hidden; transition:background 1.6s; }
+  .win::before { content:''; position:absolute; width:30%; aspect-ratio:1; border-radius:50%; top:20%; right:10%; background:#fff6e6; box-shadow:-10px 4px 0 -2px #9fd8f5; transition:box-shadow 1.6s; }
+  .win::after { content:''; position:absolute; left:50%; top:0; bottom:0; width:10px; margin-left:-5px; background:#fff6e6; box-shadow:0 0 0 0 #fff6e6; }
+  .rug { left:50%; bottom:-12vh; width:150vw; max-width:1300px; height:42vh; transform:translateX(-50%); border-radius:50%; background:var(--rug); box-shadow:inset 0 0 0 14px #f7ae90; }
+  .bunting { top:var(--st); right:0; width:58%; height:50px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='50'%3E%3Cpath d='M0 4 Q90 26 180 4' fill='none' stroke='%234a1030' stroke-width='2'/%3E%3Cpath d='M14 8 l14 4 -9 22Z' fill='%23f0385b'/%3E%3Cpath d='M58 15 l16 1 -6 24Z' fill='%23ffc93c'/%3E%3Cpath d='M106 16 l16 -1 -10 23Z' fill='%232bb3a3'/%3E%3Cpath d='M150 10 l14 -4 -4 24Z' fill='%23fff6e6'/%3E%3C/svg%3E") repeat-x 0 0/180px 50px; }
+  #dark { position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0; transition:opacity 1.6s; background:radial-gradient(circle at 50% 62%, #2a2350aa, #161233ee 70%); }
+  body.night #dark { opacity:1; }
+  body.playing #room .bunting { display:none; }
+  body.night .win { background:#283a78; } body.night .win::before { box-shadow:-12px 4px 0 -2px #283a78; }
+  .twinkle { position:fixed; z-index:1; pointer-events:none; width:14px; height:14px; opacity:0; transition:opacity 1s; }
+  body.night .twinkle { opacity:1; animation:tw 1.8s ease-in-out infinite alternate; }
+  @keyframes tw { to { transform:scale(.4); opacity:.4; } }
+
+  .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2.4vh,24px); padding:max(16px,var(--st)) max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl)); text-align:center; }
+  h1 { font-size:min(clamp(72px,16vh,150px),22vw); text-shadow:0 4px 0 #fff6e6; }
+  .menu-mute { position:absolute; top:max(12px,var(--st)); left:max(14px,var(--sl)); }
+  .hero { display:flex; align-items:center; gap:clamp(8px,3vw,40px); }
+  .hero svg { height:min(30vh,44vw,260px); overflow:visible; }
+  .hero .egg { cursor:pointer; transform-box:view-box; transform-origin:200px 448px; animation:idle 2.6s ease-in-out infinite; }
+  .album { background:#fff6e6; border-radius:28px; padding:12px 16px 14px; box-shadow:0 8px 0 #e9b394; max-width:min(640px,100%); }
+  .album h2 { font-size:34px; display:flex; justify-content:center; gap:10px; align-items:baseline; }
+  .album h2 small { font-family:'Fredoka'; font-size:17px; font-weight:500; opacity:.75; }
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:6px; direction:ltr; }
+  .tile { width:clamp(44px,min(12vw,9vh),78px); aspect-ratio:1; border-radius:18px; background:#ffe7d9; display:grid; place-items:center; transition:transform .15s; }
+  .tile svg { width:100%; height:100%; overflow:visible; } .tile:active { transform:scale(.9); }
+  .tile.got { background:var(--c); }
+  .tile.got.wig { animation:wig .5s; } @keyframes wig { 30% { transform:rotate(-10deg) scale(1.1); } 70% { transform:rotate(8deg); } }
+  @media (max-height:520px) { .hero svg { height:34vh; } h1 { font-size:min(68px,15vh); } .tiles { grid-template-columns:repeat(12,1fr); } .tile { width:min(7vw,52px); } .album { padding:8px 12px; } .album h2 { font-size:26px; } }
+
+  /* ---- playing ---- */
+  #game { position:fixed; inset:0; z-index:2; display:grid; grid-template-rows:calc(70px + var(--st)) minmax(0,1fr) auto; padding:0 var(--sr) var(--sb) var(--sl); }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:var(--st) 12px 0; }
+  #cribs { display:flex; gap:clamp(4px,2vw,12px); direction:ltr; }
+  .crib { width:clamp(58px,17vw,84px); aspect-ratio:120/112; }
+  .crib svg { width:100%; height:100%; overflow:visible; }
+  .crib.pop { animation:cpop .6s cubic-bezier(.2,.9,.3,1.7); } @keyframes cpop { from { transform:scale(.3) translateY(40px); } }
+  #stageWrap { min-height:0; display:flex; justify-content:center; align-items:center; }
+  #stage { width:100%; height:100%; max-width:640px; overflow:visible; touch-action:manipulation; }
+  #tray { display:flex; justify-content:center; gap:clamp(10px,3vw,22px); padding:6px 12px max(14px,var(--sb)); min-height:calc(clamp(72px,min(21vw,15vh),112px) + 20px); }
+  .item { width:clamp(72px,min(21vw,15vh),112px); aspect-ratio:1; border-radius:28px; background:#fff6e6; box-shadow:0 7px 0 #e9b394; display:grid; place-items:center; transition:transform .12s, box-shadow .12s, opacity .3s; }
+  .item svg { width:78%; height:78%; } .item:active { transform:translateY(5px); box-shadow:0 2px 0 #e9b394; }
+  #tray.off .item { opacity:.45; pointer-events:none; }
+  .item.no { animation:nope .4s; } @keyframes nope { 25% { transform:translateX(-7px); } 75% { transform:translateX(7px); } }
+  #lamp { width:clamp(84px,min(24vw,17vh),124px); aspect-ratio:1; border-radius:50%; background:#fff6e6; box-shadow:0 7px 0 #e9b394; display:grid; place-items:center; }
+  #lamp svg { width:76%; height:76%; } #lamp.glow { animation:glow 1.1s ease-in-out infinite alternate; }
+  @keyframes glow { to { box-shadow:0 7px 0 #e9b394, 0 0 0 16px #ffc93c55; transform:scale(1.06); } }
+  body.night #lamp { background:#3a3266; box-shadow:0 7px 0 #221c46; }
+  .fly { position:fixed; z-index:8; width:90px; height:90px; margin:-45px 0 0 -45px; pointer-events:none; } .fly svg { width:100%; height:100%; }
+
+  /* the stage's moving parts. Everything that moves is a wrapper group, so the drawing keeps its own transform */
+  #stage .eggg { transform-box:view-box; transform-origin:200px 448px; animation:idle 2.6s ease-in-out infinite; cursor:pointer; }
+  @keyframes idle { 0%,64%,100% { transform:rotate(0); } 72% { transform:rotate(-3deg); } 82% { transform:rotate(3deg); } 92% { transform:rotate(-1.5deg); } }
+  #stage .eggg.knock { animation:knock .38s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes knock { 25% { transform:rotate(-8deg) scale(1.03,.97); } 60% { transform:rotate(7deg); } 85% { transform:rotate(-3deg); } }
+  #stage .eggg.rollin { animation:rollin .9s cubic-bezier(.2,.9,.3,1.15); } @keyframes rollin { from { transform:translateX(-460px) rotate(-200deg); } }
+  #stage .gold { animation:shine 1.4s ease-in-out infinite alternate; } @keyframes shine { to { opacity:.35; } }
+  .pe { transform-box:fill-box; transform-origin:center; animation:look 2.4s ease-in-out infinite; } @keyframes look { 0%,40% { transform:translateX(-6px); } 50%,90% { transform:translateX(7px); } 95% { transform:translateX(7px) scaleY(.1); } }
+  .eo { transform-box:fill-box; transform-origin:center; animation:blink 4.4s infinite; } @keyframes blink { 0%,93%,100% { transform:scaleY(1); } 96% { transform:scaleY(.1); } }
+  .joy .eo { display:none; } .joy .eh { display:inline; }
+  .bb { transform-box:view-box; transform-origin:200px 450px; }
+  .bb.shiver { animation:shiver .14s linear infinite; } @keyframes shiver { 50% { transform:translateX(3px); } }
+  .bb.squish { animation:squish .6s cubic-bezier(.3,1.6,.5,1); } @keyframes squish { 30% { transform:scale(1.12,.88); } 65% { transform:scale(.94,1.06); } }
+  .bb.leave { animation:leave .8s cubic-bezier(.5,0,.8,.4) forwards; } @keyframes leave { 20% { transform:translateY(16px) scale(1.04,.94); } to { transform:translateY(-420px) scale(.25); opacity:0; } }
+  .hdw { transform-box:view-box; transform-origin:200px 300px; }
+  .bb.born .hdw { animation:peek .75s cubic-bezier(.2,.9,.3,1.5) backwards; } @keyframes peek { from { transform:translateY(150px); } }
+  .hdw.no { animation:no .5s; } @keyframes no { 25% { transform:rotate(-7deg); } 75% { transform:rotate(7deg); } }
+  .hdw.tickle { animation:tick .5s; } @keyframes tick { 20% { transform:rotate(-5deg) translateY(-6px); } 50% { transform:rotate(5deg) translateY(-10px); } 80% { transform:rotate(-2deg); } }
+  .hat { transform-box:fill-box; transform-origin:center; }
+  .bb.born .hat { animation:land 1.1s cubic-bezier(.3,1.1,.5,1.15) backwards; } @keyframes land { from { transform:translate(-60px,-320px) rotate(-340deg); } }
+  .bub { transform-box:view-box; transform-origin:300px 170px; animation:bin .45s cubic-bezier(.2,.9,.3,1.6) backwards, bob 1.6s .45s ease-in-out infinite alternate; }
+  @keyframes bin { from { transform:scale(0); } } @keyframes bob { to { transform:translateY(-7px); } }
+  .bub.wig { animation:wig .45s; }
+  .milk { transform-box:fill-box; transform-origin:top; animation:drain 2.2s linear forwards; } @keyframes drain { to { transform:scaleY(.08); } }
+  .rat { transform-box:fill-box; transform-origin:50% 100%; animation:rat .16s ease-in-out 12 alternate; } @keyframes rat { from { transform:rotate(-20deg); } to { transform:rotate(16deg); } }
+  .blk { animation:drop .7s cubic-bezier(.3,1.3,.5,1) backwards; } @keyframes drop { from { transform:translateY(-280px); opacity:0; } 40% { opacity:1; } }
+  .prop { animation:pin .35s cubic-bezier(.2,.9,.3,1.4) backwards; } @keyframes pin { from { opacity:0; transform:translate(40px,-30px); } }
+  .zz { animation:zz 2.4s ease-in infinite; opacity:0; } @keyframes zz { 15% { opacity:1; } to { transform:translate(30px,-70px) scale(1.5); opacity:0; } }
+  .sway { transform-box:view-box; transform-origin:200px 440px; animation:sway 3s ease-in-out infinite alternate; } @keyframes sway { from { transform:rotate(-2deg); } to { transform:rotate(2deg); } }
+  .hand { animation:hand .7s ease-in-out infinite alternate; transform-box:fill-box; } @keyframes hand { to { transform:translate(-12px,-14px); } }
+
+  #fx { position:fixed; inset:0; z-index:6; pointer-events:none; overflow:hidden; }
+  #fx i { position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; } #fx svg { width:100%; height:100%; display:block; overflow:visible; }
+
+  #end { background:#2a2350e0; color:var(--cream); z-index:7; } #end h2 { font-size:min(clamp(70px,15vh,130px),20vw); color:var(--sun); }
+  #slept { display:flex; gap:clamp(8px,3vw,24px); direction:ltr; }
+  #slept div { position:relative; width:clamp(84px,min(24vw,20vh),140px); animation:hopin .5s calc(.2s + var(--i)*.2s) cubic-bezier(.2,.9,.3,1.6) backwards; }
+  #slept svg { width:100%; display:block; overflow:visible; }
+  #slept b { direction:rtl; position:absolute; top:-8px; left:50%; transform:translateX(-50%) rotate(-6deg); background:var(--red); color:#fff; font-size:16px; font-weight:600; padding:2px 10px; border-radius:12px; white-space:nowrap; }
+  @keyframes hopin { from { transform:translateY(60px) scale(.3); opacity:0; } }
+  #end p { font-size:22px; }
+  .btns { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  @media (max-height:470px) { #end { gap:8px; } #slept div { width:16vh; } }
+</style>
+</head>
+<body>
+<div id="room"><i class="rug"></i><i class="win"></i><i class="bunting"></i></div>
+<div id="dark"></div>
+
+<div id="menu" class="screen">
+  <button class="round mute menu-mute"></button>
+  <h1>ביצי הפתעה</h1>
+  <div class="hero"><button id="heroEgg" aria-label="להתחיל לבקוע ביצים"></button><button class="big" id="go">בוקעים!</button></div>
+  <div class="album"><h2>האלבום <small id="count"></small></h2><div class="tiles" id="tiles"></div></div>
+</div>
+
+<div id="game" class="hidden">
+  <div class="bar"><button class="round" id="back" aria-label="חזרה לתפריט"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><div id="cribs"></div><button class="round mute"></button></div>
+  <div id="stageWrap"><svg id="stage" viewBox="0 30 400 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="הקן"></svg></div>
+  <div id="tray"></div>
+</div>
+<div id="fx"></div>
+
+<div id="end" class="screen hidden"><h2>לילה טוב!</h2><div id="slept"></div><p id="eP"></p><div class="btns"><button class="big" id="again">עוד ביצים!</button><button class="big sun" id="home">לתפריט</button></div></div>
+
+<script src="/shared/animals.js"></script><script src="/shared/pinky.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

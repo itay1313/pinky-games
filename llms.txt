@@ -1,8 +1,8 @@
 # Pinky
 
-> Pinky (https://pinky-games.vercel.app) is a free collection of 16 Hebrew-language browser games for children aged about 2 to 9 and their families. No ads, no sign-up, no install, no in-app purchases. Works on phones, tablets and computers. Progress stays on the device; nothing about the child is collected. Made by itaycode (https://itaycode.com).
+> Pinky (https://pinky-games.vercel.app) is a free collection of 17 Hebrew-language browser games for children aged about 2 to 9 and their families. No ads, no sign-up, no install, no in-app purchases. Works on phones, tablets and computers. Progress stays on the device; nothing about the child is collected. Made by itaycode (https://itaycode.com).
 
-Pinky הוא אוסף חינמי של 16 משחקים בעברית לילדים מגיל שנתיים עד תשע ולמשפחה. בלי פרסומות, בלי הרשמה ובלי התקנה. כל מה שהמשחקים אומרים מוקלט בקול, כך שגם ילדים שעוד לא קוראים משחקים לבד.
+Pinky הוא אוסף חינמי של 17 משחקים בעברית לילדים מגיל שנתיים עד תשע ולמשפחה. בלי פרסומות, בלי הרשמה ובלי התקנה. כל מה שהמשחקים אומרים מוקלט בקול, כך שגם ילדים שעוד לא קוראים משחקים לבד.
 
 ## משחקים שמלמדים (Learning games)
 
@@ -14,6 +14,7 @@ Pinky הוא אוסף חינמי של 16 משחקים בעברית לילדים 
 
 ## משחקים בשביל הכיף (Just for fun)
 
+- [ביצי הפתעה](https://pinky-games.vercel.app/games/eggs/): מקישים על ביצה, ומי שבוקע צריך אתכם. גיל 2+.
 - [הספא של החיות](https://pinky-games.vercel.app/games/salon/): מקלחים, מייבשים, מלבישים ומצלמים. גיל 3+.
 - [עד הירח](https://pinky-games.vercel.app/games/moon/): קופצים מענן לענן, פותרים חידות ומשחררים חיות. גיל 7+.
 - [מגדל גלידה](https://pinky-games.vercel.app/games/icecream/): לשניים, על אותו מסך. גיל 4+. לשניים על אותו מסך.

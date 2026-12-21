@@ -10,6 +10,7 @@ const GAMES = [
   { id: 'math', isNew: true, learn: true, title: 'הדוכן של פינקי', line: 'סופרים, משלמים, כופלים ומחלקים בדוכן של החיות', url: '/games/math/', embed: true, who: ['little', 'big'], age: '5+', bg: '#f0803c', ink: '#4a1030' },
   { id: 'spelling', isNew: true, learn: true, title: 'הכתבה קסומה', line: 'שומעים מילה, כותבים אותה ומבשלים שיקוי', url: '/games/spelling/', embed: true, who: ['big', 'little'], age: '6+', bg: '#8a2446', ink: '#fff6e6' },
   { id: 'nonogram', isNew: true, learn: true, title: 'ציור נסתר', line: 'סופרים משבצות, צובעים, ומגלים איזה ציור הסתתר', url: '/games/nonogram/', embed: true, who: ['little', 'big'], age: '5+', bg: '#2b52c4', ink: '#fff6e6' },
+  { id: 'eggs', isNew: true, title: 'ביצי הפתעה', line: 'מקישים על ביצה, ומי שבוקע צריך אתכם', url: '/games/eggs/', embed: true, who: ['little'], age: '2+', bg: '#ffc2a6', ink: '#4a1030' },
   { id: 'salon', title: 'הספא של החיות', line: 'מקלחים, מייבשים, מלבישים ומצלמים', url: '/games/salon/', embed: true, who: ['little'], age: '3+', bg: '#2bb3a3', ink: '#4a1030' },
   { id: 'moon', title: 'עד הירח', line: 'קופצים מענן לענן, פותרים חידות ומשחררים חיות', url: '/games/moon/', embed: true, who: ['big'], age: '7+', bg: '#2c2b63', ink: '#fff3c9' },
   { id: 'icecream', title: 'מגדל גלידה', line: 'לשניים, על אותו מסך', url: '/games/icecream/', embed: true, who: ['little', 'big', 'duo'], age: '4+', bg: '#ffc93c', ink: '#4a1030' },

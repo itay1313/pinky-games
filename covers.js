@@ -88,5 +88,22 @@ const COVERS = (() => {
       `<rect x="-40" y="-120" width="80" height="22" rx="2" fill="#ffc93c" opacity=".85" transform="rotate(5)"/>`, -6) +
     `<path d="${A.heart(305, 92, 44)}" fill="#f0385b" stroke="#4a1030" stroke-width="7" stroke-linejoin="round"/><ellipse cx="288" cy="78" rx="9" ry="6" fill="#fff" opacity=".6" transform="rotate(-30 288 78)"/>` +
     face('panda', 320, 222, .5, { glasses: 'round', mood: 'happy' }),
+  eggs: (() => {
+    const EGG = 'M200 150C290 150 322 290 322 340C322 410 266 452 200 452C134 452 78 410 78 340C78 290 110 150 200 150Z';
+    const zig = '50 306 80 322 110 300 140 324 170 302 200 326 230 302 260 324 290 300 320 322 350 306';
+    const shell = (bg, dots) => `<path d="${EGG}" fill="${bg}"/><g fill="${dots}">${[[150, 210, 13], [236, 196, 10], [120, 290, 16], [276, 270, 15], [160, 360, 15], [250, 352, 12], [206, 420, 14]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><path d="M262 156C340 224 346 430 214 456L340 456 340 150Z" fill="#4a1030" opacity=".08"/>`;
+    const nest = (x, y, s) => at(x, y, s, '<ellipse cx="0" cy="0" rx="156" ry="34" fill="#8a4720"/>');
+    const nestF = (x, y, s) => at(x, y, s, '<path d="M-156 0Q-150 38 0 38Q150 38 156 0Q130 22 0 22Q-130 22 -156 0Z" fill="#a85a2c"/>');
+    const baby = `<defs><clipPath id="cvEgT"><polygon points="${zig} 350 100 50 100"/></clipPath><clipPath id="cvEgB"><polygon points="${zig} 350 470 50 470"/></clipPath><clipPath id="cvEg"><path d="${EGG}"/></clipPath></defs>` +
+      `<g transform="translate(200 236) scale(.92) translate(-200 -165)">${A.head('cat', { mood: 'happy' })}<g transform="translate(210 84) rotate(-10) scale(.6) translate(-200 -312)"><g clip-path="url(#cvEgT)">${shell('#c4ece3', '#2bb3a3')}</g></g></g>` +
+      `<g clip-path="url(#cvEgB)">${shell('#c4ece3', '#2bb3a3')}</g><polyline points="${zig}" fill="none" stroke="#a6d9ce" stroke-width="7" clip-path="url(#cvEg)"/>` +
+      [146, 254].map(x => `<ellipse cx="${x}" cy="314" rx="23" ry="15" fill="#e8913f"/>`).join('');
+    return `<rect width="400" height="300" fill="#ffc2a6"/><g fill="#ffb08f">${[...Array(40)].map((_, i) => `<circle cx="${(i % 8) * 56 + ((i >> 3) % 2) * 28}" cy="${(i >> 3) * 56 + 14}" r="9"/>`).join('')}</g>` +
+      `<ellipse cx="200" cy="330" rx="300" ry="80" fill="#f59d7c"/>` +
+      nest(82, 262, .42) + at(82, 262, .42, `<g transform="translate(-200 -448) rotate(-8 200 448)">${shell('#ffe08a', '#fff6e6')}</g>`) + nestF(82, 262, .42) +
+      [[54, 150, 9], [118, 132, 7]].map(([x, y, r]) => `<path d="${A.star(x, y, r)}" fill="#fff6e6"/>`).join('') +
+      nest(232, 284, .6) + at(232, 168, .6, `<g transform="translate(-200 -260)">${baby}</g>`) + nestF(232, 284, .6) +
+      `<path d="${A.heart(352, 92, 18)}" fill="#f0385b"/><path d="${A.heart(326, 50, 10)}" fill="#f0385b" opacity=".7"/>`;
+  })(),
   };
 })();
