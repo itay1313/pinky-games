@@ -45,6 +45,7 @@
   #hint { position:relative; } #hint b { position:absolute; top:-4px; left:-4px; min-width:22px; height:22px; border-radius:11px; background:var(--sun); font-size:14px; font-weight:600; display:grid; place-items:center; }
   #hint:disabled { opacity:.4; }
   #stage { position:relative; flex:1; width:100%; min-height:0; }
+  @media (max-width:460px) and (orientation:portrait) { #stage { width:100vw; margin:0 calc(50% - 50vw); } }
   #board { position:absolute; inset:0; }
   .frame { position:absolute; border-radius:calc(var(--cell)*.2); background:#9c6136; box-shadow:0 calc(var(--cell)*.09) 0 #6d3f20, inset 0 0 0 calc(var(--cell)*.05) #b47444; }
   .tile { position:absolute; padding:0; display:block; }
@@ -334,11 +335,12 @@ function place(el, i, dd) {
 function layout() {
   if (!L || $('game').classList.contains('hidden')) return;
   const W = stage.clientWidth, H = stage.clientHeight, N = L.N; if (!W || !H) return;
-  const ch = Math.min(W / (N + 2 * M), H / (N + .4)), cv = Math.min(W / (N + .3), H / (N + 2 * M + .5));
+  // on narrow phones the board runs edge to edge with a thin frame, so tiles stay big enough for small fingers
+  const fp = W < 460 ? .06 : .14, ch = Math.min(W / (N + 2 * M), H / (N + .4)), cv = Math.min(W / (N + 2 * fp + .02), H / (N + 2 * M + .5));
   const was = off; off = cv > ch * 1.05 ? 3 : 0; cell = Math.floor(Math.min(off ? cv : ch, 124));
   ox = Math.round((W - N * cell) / 2); oy = Math.round((H - N * cell) / 2 + (off ? cell * .2 : 0));
   board.style.setProperty('--cell', cell + 'px'); board.classList.add('nt');
-  const f = board.querySelector('.frame'), p = cell * .14; f.style.cssText = `left:${ox - p}px;top:${oy - p}px;width:${N * cell + 2 * p}px;height:${N * cell + 2 * p}px`;
+  const f = board.querySelector('.frame'), p = cell * fp; f.style.cssText = `left:${ox - p}px;top:${oy - p}px;width:${N * cell + 2 * p}px;height:${N * cell + 2 * p}px`;
   L.cells.forEach((c, i) => { const el = board.children[i + 1], [x, y] = disp(i); el.style.cssText = `left:${ox + x * cell}px;top:${oy + y * cell}px;width:${cell}px;height:${cell}px`; spin(c); });
   const s = $('src'), sdd = (1 + off) % 4; place(s, L.sr * N + N - 1, sdd); s.innerHTML = boxSVG(sdd, TAP, true); s.classList.add('wet');
   L.tg.forEach(t => { place(t.el, t.i, (t.side + off) % 4); paintBox(t); });
