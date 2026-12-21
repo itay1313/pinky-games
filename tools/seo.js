@@ -60,6 +60,7 @@ for (const g of GAMES.filter(g => !g.url.startsWith('http'))) {
   const title = `${g.title}: משחק לילדים מגיל ${age(g)} | Pinky`;
   const desc = `${g.line}. משחק בעברית לילדים מגיל ${age(g)}, חינם, בלי פרסומות ובלי התקנה.`;
   const tags = [
+    `<script src="/shared/move.js"></script>`,
     `<meta name="description" content="${esc(desc)}">`,
     `<link rel="canonical" href="${abs(g)}">`,
     `<meta property="og:type" content="website">`,
