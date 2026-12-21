@@ -37,7 +37,7 @@ main { max-width:calc(1240px + var(--pad)*2); margin:0 auto; padding:0 var(--pad
 .door:hover svg { transform:translateY(-5px) rotate(-4deg); }
 .door:active svg { transform:scale(.92); }
 .door span { padding:3px 12px; border-radius:12px; white-space:nowrap; }
-.door.on svg { background:var(--pink); box-shadow:0 0 0 5px var(--cream),0 0 0 10px var(--red); } .door.on span { background:var(--red); color:#fff; margin-top:6px; } .door span { margin-top:6px; }
+.door.on svg { background:var(--pink); box-shadow:0 0 0 5px var(--cream),0 0 0 10px var(--red); } .door.on span { background:var(--red-d); color:#fff; margin-top:6px; } .door span { margin-top:6px; }
 
 /* ---------- pick up where we left off ---------- */
 .recent { margin-bottom:30px; } .recent h2 { font-size:20px; font-weight:600; margin-bottom:12px; }
