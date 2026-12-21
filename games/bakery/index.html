@@ -17,7 +17,7 @@
   /* ---- menu ---- */
   #menu h1 { font-size:min(clamp(60px,15vh,150px),17vw); }
   #menu h1 span { color:var(--red); }
-  .modes { display:flex; gap:16px; width:100%; max-width:640px; }
+  .modes { display:flex; gap:16px; width:100%; max-width:860px; }
   .md { flex:1; background:var(--cream); border-radius:28px; padding:12px 8px 14px; display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:0 8px 0 #a85a2c40; transition:transform .2s cubic-bezier(.3,1.6,.5,1); }
   .md:hover { transform:translateY(-6px); } .md:active { transform:scale(.95); }
   .md svg { height:clamp(84px,24vh,200px); width:100%; } .md b { font-size:24px; font-weight:600; } .md small { font-size:17px; display:flex; align-items:center; gap:4px; min-height:24px; } .md small svg { width:20px; height:20px; }
@@ -27,6 +27,7 @@
   .hat i { position:absolute; bottom:-6px; inset-inline-start:-4px; font-style:normal; font-size:13px; font-weight:600; background:var(--sun); border-radius:10px; padding:0 6px; line-height:20px; }
   @media (max-width:560px) { .modes { flex-direction:column; max-width:330px; gap:12px; } .md { flex-direction:row; padding:6px 16px 6px 8px; gap:12px; } .md svg { width:96px; height:84px; flex:none; } .md small { margin-inline-start:auto; } .hat { width:40px; height:40px; border-radius:12px; } .hat svg { width:36px; height:30px; } .shelf { gap:8px; padding:8px 10px; } .hats { gap:4px; } .shelf .jar { width:44px; height:52px; } }
   @media (max-height:520px) { .md svg { height:min(24vh,110px); } .md { padding:6px 8px 8px; } #menu { gap:8px; } .shelf { padding:4px 10px; } }
+  @media (max-width:560px) and (max-height:700px) { .md svg { width:78px; height:64px; } .modes { gap:9px; } #menu { gap:10px; } #menu h1 { font-size:min(13vh,17vw); } }
   @media (max-height:520px) and (max-width:560px) { .md svg { height:56px; width:70px; } }
 
   /* ---- shop ---- */
@@ -135,16 +136,23 @@ const FROST = { cream: '#fffaf0', pink: '#ff6f9f', choc: '#5c2e1f', lemon: '#ffc
 const FROST_NAME = { cream: 'קצפת לבנה', pink: 'ציפוי ורוד', choc: 'ציפוי שוקולד', lemon: 'ציפוי לימון' };
 const TOPS = ['cherry', 'candle', 'sprinkles', 'star'], CAP = { cherry: 4, candle: 6, sprinkles: 1, star: 1 };
 const TOP_NAME = { cherry: 'דובדבן', candle: 'נר', sprinkles: 'סוכריות צבעוניות', star: 'כוכב' };
-const HATS = [['bow', 3], ['party', 8], ['flowers', 15], ['crown', 24], ['straw', 34], ['wizard', 46]];
+// after the hats, the coin jar keeps paying out: glasses for the customers
+const PRIZES = [['hat', 'bow', 3], ['hat', 'party', 8], ['hat', 'flowers', 15], ['hat', 'crown', 24], ['hat', 'straw', 34], ['hat', 'wizard', 46], ['glasses', 'heart', 58], ['glasses', 'star', 72], ['glasses', 'shades', 88], ['glasses', 'round', 105]];
+const PRIZE_BOX = { hat: '110 -48 180 156', glasses: '110 96 180 140' };
+const prizeArt = ([t, k]) => t === 'hat' ? A.HATS[k] : A.GLASSES[k];
+const FL_WORD = { straw: 'תות', choc: 'שוקולד', van: 'וניל', mint: 'מנטה' }, WHERE = { 2: ['למטה', 'למעלה'], 3: ['למטה', 'באמצע', 'למעלה'] };
 // Orders grow over the day. l = layers, k = extra topping kinds, c = candle range, ch = cherry range
 const PLAN = [
   [{ l: 1, k: 0 }, { l: 1, k: 1 }, { l: 2, k: 1, ch: [1, 2] }, { l: 2, k: 0, c: [2, 3] }, { l: 3, k: 2, ch: [1, 2] }, { l: 2, k: 1, c: [3, 4] }],
   [{ l: 2, k: 0, c: [2, 4] }, { l: 2, k: 2, ch: [2, 3] }, { l: 3, k: 1, c: [3, 5] }, { l: 3, k: 2, ch: [2, 4] }, { l: 3, k: 1, c: [4, 6] }, { l: 3, k: 3, c: [3, 6], ch: [1, 3] }],
+  // written orders: the customer hands over a note, so reading is the whole trick
+  [{ l: 1, k: 1, ch: [1, 2] }, { l: 2, k: 0, c: [2, 4] }, { l: 2, k: 2, ch: [2, 3] }, { l: 3, k: 1, c: [3, 5] }, { l: 3, k: 2, ch: [1, 4] }, { l: 3, k: 2, c: [3, 6], ch: [1, 3] }],
 ];
 const DAY = 6;
 const HELLO = ['אפשר עוגה בבקשה?', 'שלום! אני רוצה עוגה כזאת', 'תכינו לי את העוגה הזאת?'];
 const YUM = ['יאמי! בדיוק מה שרציתי', 'איזו עוגה יפה!', 'תודה! זאת העוגה הכי טעימה', 'וואו! בדיוק כמו בבועה'];
 const save = Object.assign({ coins: 0, best: {}, days: 0 }, P.store.get(KEY, {}) || {});
+if (!save.best || typeof save.best !== 'object') save.best = {}; save.coins = +save.coins || 0;
 const keep = () => P.store.set(KEY, save);
 const pick = a => a[Math.random() * a.length | 0], rand = (a, b) => a + (Math.random() * (b - a + 1) | 0);
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -250,12 +258,13 @@ function layout() {
   $('jar').setAttribute('transform', `translate(${L.jar[0]} ${L.top + 4})`);
   $('bub').setAttribute('transform', `translate(${L.bub[0]} ${L.bub[1]}) scale(${L.bub[2]})`);
   placeCust(); placeCake();
+  if (changed && mode === 2 && bubState === 'open' && order) paintNote();
 }
 new ResizeObserver(layout).observe($('stage'));
 $('standArt').innerHTML = STAND;
 
 // ---------- game state ----------
-let mode = 0, idx = -1, order, kind, hat, acts = [], tab = 'layers', state = 'idle', fixes = 0, peeks = 0;
+let mode = 0, idx = -1, order, kind, hat, specs, acts = [], tab = 'layers', state = 'idle', fixes = 0, peeks = 0;
 let walkDX = 900, cakeT = 0, carry = false, bubState = 'none', bubOpened = 0, closeT = 0, gen = 0, served = [], dayCoins = 0, coinsAtStart = 0, saidRemember = false;
 // frames come from requestAnimationFrame, with a slow timer as a backstop so the story never stalls
 const tween = (ms, fn, ease = t => 1 - Math.pow(1 - t, 3)) => { const g = gen; return new Promise(res => {
@@ -264,7 +273,8 @@ const tween = (ms, fn, ease = t => 1 - Math.pow(1 - t, 3)) => { const g = gen; r
   f(); }); };
 const wait = ms => { const g = gen; return new Promise(res => setTimeout(() => { if (g === gen) res(); }, ms)); };
 const built = () => { const b = blank(); acts.forEach(a => { if (a.t === 'L') b.layers.push(a.k); else if (a.t === 'F') b.frost = a.k; else b.tops[a.k]++; }); return b; };
-const unlocked = c => HATS.filter(h => c >= h[1]).map(h => h[0]);
+const unlocked = (c, t = 'hat') => PRIZES.filter(p => c >= p[2] && p[0] === t).map(p => p[1]);
+const prizesAt = c => PRIZES.filter(p => c >= p[2]);
 
 function placeCust() { const s = L.cust[1]; $('cust').setAttribute('transform', `translate(${L.cust[0] + walkDX - 200 * s} ${L.top - 340 * s}) scale(${s})`); }
 function placeCake() {
@@ -272,12 +282,13 @@ function placeCake() {
   const x = sx + (hx - sx) * t, y = sy + (hy - sy) * t - Math.sin(Math.PI * t) * 90, s = 1 - .28 * t;
   $('cakeG').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})`);
 }
-function paintCust(mood) { $('cust').innerHTML = `<g class="who">${A.draw(kind, { mood, hat })}</g>`; }
+function paintCust(mood) { $('cust').innerHTML = `<g class="who">${A.draw(kind, { mood, hat, glasses: specs })}</g>`; }
 function paintCake(fresh) {
   const b = built();
   $('cakeG').innerHTML = `<g class="ci" transform="translate(0 -8)">${cake(b, fresh)}</g>`;
   $('bell').classList.toggle('ready', b.layers.length > 0 && state === 'build');
-  $('bell').classList.toggle('go', state === 'build' && mode === 0 && !diff(order, b));
+  $('bell').classList.toggle('go', state === 'build' && mode !== 1 && !diff(order, b));
+  if (mode === 2 && bubState === 'open') ticks(b);
   nextTab(b);
 }
 const paintJar = bump => { $('jar').innerHTML = jarArt(save.coins, bump); };
@@ -289,6 +300,7 @@ function jarArt(n, bump) {
 function paintBubble(st, ring) {
   bubState = st; const g = $('bub'); g.classList.toggle('peekable', st === 'closed');
   if (st === 'none') { g.innerHTML = ''; return; }
+  if (mode === 2 && st === 'open') return paintNote(ring);
   const C = st === 'open' ? CLOUD : CLOUD_S, cl = (f, dy) => C.map(([x, y, r]) => `<circle cx="${x}" cy="${y + dy}" r="${r}" fill="${f}"/>`).join('');
   const trail = st === 'open' ? [[160, 130, 20], [188, 162, 12]] : [[100, 74, 16], [126, 102, 10]];
   const tr = f => trail.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`).join('');
@@ -298,8 +310,31 @@ function paintBubble(st, ring) {
   g.innerHTML = `<g class="bin pop">${cl('#a85a2c33', 9)}${tr('#a85a2c33')}${cl('#fff', 0)}${tr('#fff')}${inner}</g>`;
   if (ring) { const p = g.querySelector(`[data-part="${ring}"]`); if (p) { const b = (ring === 'F' ? p.querySelector('ellipse') : p).getBBox(), m = 14; p.parentNode.insertAdjacentHTML('beforeend', `<rect class="ring" x="${b.x - m}" y="${b.y - m}" width="${b.width + m * 2}" height="${b.height + m * 2}" rx="22"/>`); } }
 }
+// ---------- written orders ----------
+function noteLines(o) {
+  const out = [], T = o.tops, n = o.layers.length;
+  o.layers.forEach((k, i) => out.push({ t: n === 1 ? `שכבת ${FL_WORD[k]}` : `${WHERE[n][i]}: ${FL_WORD[k]}`, ok: b => b.layers[i] === k, part: 'L' + i }));
+  out.push({ t: FROST_NAME[o.frost], ok: b => b.frost === o.frost, part: 'F' });
+  if (T.candle) out.push({ t: T.candle === 1 ? 'נר אחד' : `${T.candle} נרות`, ok: b => b.tops.candle === T.candle, part: 'Tcandle' });
+  if (T.cherry) out.push({ t: T.cherry === 1 ? 'דובדבן אחד' : `${T.cherry} דובדבנים`, ok: b => b.tops.cherry === T.cherry, part: 'Tcherry' });
+  if (T.sprinkles) out.push({ t: 'סוכריות צבעוניות', ok: b => b.tops.sprinkles > 0, part: 'Tsprinkles' });
+  if (T.star) out.push({ t: 'כוכב למעלה', ok: b => b.tops.star > 0, part: 'Tstar' });
+  return out;
+}
+const NOTE_LH = 50;
+function paintNote(ring) {
+  const ls = noteLines(order), h = ls.length * NOTE_LH + 70, top = 0, wide = L === LAY.wide, k = Math.min(wide ? 1.15 : 1, (wide ? 440 : 360) / h), esc = t => t.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+  const rows = ls.map((l, i) => { const y = top + 62 + i * NOTE_LH; return `<g data-line="${i}"><path d="M-150 ${y + 12}H150" stroke="#f0385b" stroke-opacity=".18" stroke-width="2"/><text x="140" y="${y}" direction="rtl" text-anchor="start" font-family="Fredoka,sans-serif" font-weight="600" font-size="34" fill="#4a1030">${esc(l.t)}</text>${ring === l.part && !l.ok(built()) ? `<rect class="ring" x="-168" y="${y - 36}" width="336" height="${NOTE_LH + 4}" rx="16"/>` : ''}<g class="tick"></g></g>`; }).join('');
+  $('bub').innerHTML = `<g class="bin pop"><g transform="translate(${wide ? -40 : 0} -172) scale(${k.toFixed(3)}) rotate(-2.5)"><rect x="-170" y="${top + 6}" width="340" height="${h}" rx="10" fill="#a85a2c33"/><rect x="-170" y="${top}" width="340" height="${h}" rx="10" fill="#fffdf6"/><path d="M-126 ${top}V${top + h}" stroke="#f0385b" stroke-opacity=".35" stroke-width="2.5"/><rect x="-46" y="${top - 16}" width="92" height="30" rx="5" fill="#ffc93c" opacity=".9" transform="rotate(3)"/>${rows}</g></g>`;
+  ticks(built());
+}
+function ticks(b) {
+  noteLines(order).forEach((l, i) => { const g = $('bub').querySelector(`[data-line="${i}"] .tick`); if (!g) return; const on = l.ok(b), y = +g.parentNode.querySelector('text').getAttribute('y');
+    if (on && !g.firstChild) { g.innerHTML = `<g class="popin"><circle cx="-148" cy="${y - 10}" r="16" fill="#2bb3a3"/><path d="M-156 ${y - 10}l6 6 11 -12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`; P.tone(880, .12, { type: 'sine', to: 1320, vol: .05, at: .15 }); }
+    else if (!on && g.firstChild) g.innerHTML = ''; });
+}
 function paintDay() {
-  $('day').innerHTML = [...Array(DAY)].map((_, i) => { const s = served[i]; return `<div class="slot${i === idx && !s ? ' now' : ''}">${s ? A.svg(A.head(s.kind, { mood: 'happy', hat: s.hat }), '40 -50 320 320') + `<b>${STAR_ICON.repeat(s.stars)}</b>` : ''}</div>`; }).join('');
+  $('day').innerHTML = [...Array(DAY)].map((_, i) => { const s = served[i]; return `<div class="slot${i === idx && !s ? ' now' : ''}">${s ? A.svg(A.head(s.kind, { mood: 'happy', hat: s.hat, glasses: s.specs }), '40 -50 320 320') + `<b>${STAR_ICON.repeat(s.stars)}</b>` : ''}</div>`; }).join('');
 }
 
 // ---------- tray ----------
@@ -311,7 +346,7 @@ function showTab(t) {
 }
 function nextTab(b) {
   let n = null;
-  if (mode === 0 && state === 'build' && order) {
+  if (mode !== 1 && state === 'build' && order) {
     if (b.layers.length < order.layers.length) n = 'layers'; else if (!b.frost) n = 'frost'; else if (TOPS.some(k => b.tops[k] < order.tops[k])) n = 'tops';
   }
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('next', x.dataset.t === n));
@@ -391,7 +426,8 @@ async function arrive() {
   idx++; state = 'walk'; acts = []; fixes = 0; peeks = 0; cakeT = 0; carry = false; clearTimeout(closeT);
   order = makeOrder(idx);
   const last = served.map(s => s.kind); kind = pick(KINDS.filter(k => !last.slice(-2).includes(k)));
-  const hs = unlocked(save.coins); hat = hs.length && Math.random() < .65 ? pick(hs) : undefined;
+  const hs = unlocked(save.coins), gs = unlocked(save.coins, 'glasses'); hat = hs.length && Math.random() < .65 ? pick(hs) : undefined;
+  specs = gs.length && Math.random() < .4 ? pick(gs) : undefined;
   paintCust(); paintCake(); paintBubble('none'); paintDay(); showTab('layers');
   walkDX = 900; placeCust(); placeCake(); $('cust').classList.add('walking');
   [0, 1, 2, 3].forEach(i => P.tone(330 + (i % 2) * 60, .06, { type: 'sine', vol: .04, at: i * .26 }));
@@ -399,7 +435,7 @@ async function arrive() {
   $('cust').classList.remove('walking');
   await wait(150);
   paintBubble('open'); bubOpened = Date.now(); P.hiss(.2, 2400, .04); P.tone(520, .2, { type: 'sine', to: 780, vol: .06 });
-  P.say(pick(HELLO)); state = 'build'; paintCake();
+  P.say(mode === 2 ? 'הנה הפתק שלי' : pick(HELLO)); state = 'build'; paintCake();
 }
 $('bell').addEventListener('click', async () => {
   if (state !== 'build') return;
@@ -417,7 +453,7 @@ async function oops(d) {
   fixes++; const c = $('cust'); c.classList.remove('tilt'); void c.getBBox(); c.classList.add('tilt');
   P.tone(392, .22, { type: 'sine', to: 370, vol: .08 }); P.tone(330, .32, { type: 'sine', vol: .08, at: .2 });
   paintBubble('open', d.part); bubOpened = Date.now();
-  P.say(d.k === 'candle' ? 'בואו נספור את הנרות' : 'כמעט! תסתכלו בבועה');
+  P.say(mode === 2 ? 'כמעט! תקראו שוב את הפתק' : d.k === 'candle' ? 'בואו נספור את הנרות' : 'כמעט! תסתכלו בבועה');
   showTab(d.tab); document.querySelectorAll('.tab').forEach(x => x.classList.toggle('next', x.dataset.t === d.tab));
   state = 'build'; $('bell').classList.add('ready');
   await wait(1500); c.classList.remove('tilt');
@@ -425,10 +461,10 @@ async function oops(d) {
 }
 async function happy() {
   state = 'leave'; const stars = Math.max(1, 3 - fixes - (mode === 1 ? Math.max(0, peeks - 1) : 0));
-  const coins = 1 + (fixes ? 0 : 1) + mode;
+  const coins = 1 + (fixes ? 0 : 1) + (mode ? 1 : 0);
   paintCust('happy'); $('cust').classList.add('hop'); paintBubble('none'); $('bell').classList.remove('ready', 'go');
   P.sfx.good(); P.say(pick(YUM)); P.confetti(36); P.buzz(30);
-  served[idx] = { kind, hat, stars }; paintDay();
+  served[idx] = { kind, hat, specs, stars }; paintDay();
   await tween(650, p => { cakeT = p; placeCake(); }, t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   carry = true;
   for (let i = 0; i < coins; i++) setTimeout(() => flyCoin(), i * 260);
@@ -454,14 +490,14 @@ function endDay() {
   state = 'idle'; P.stopMusic();
   const total = served.reduce((a, s) => a + s.stars, 0), rate = total >= 17 ? 3 : total >= 12 ? 2 : 1, rec = total > (save.best[mode] || 0);
   if (rec) save.best[mode] = total; save.days++; keep();
-  $('party').innerHTML = served.map((s, i) => A.svg(A.head(s.kind, { mood: 'happy', hat: s.hat }), '40 -50 320 320', `style="--i:${i}"`)).join('');
+  $('party').innerHTML = served.map((s, i) => A.svg(A.head(s.kind, { mood: 'happy', hat: s.hat, glasses: s.specs }), '40 -50 320 320', `style="--i:${i}"`)).join('');
   $('stars').innerHTML = [0, 1, 2].map(i => `<svg viewBox="0 0 100 100" style="--i:${i}" class="${i < rate ? '' : 'off'}"><path d="${A.star(50, 53, 46)}" fill="#ffc93c"/></svg>`).join('');
   $('sum').innerHTML = `${total} כוכבים ו־${dayCoins} מטבעות לצנצנת${rec ? '<br><b>שיא חדש!</b>' : ''}`;
-  const before = unlocked(coinsAtStart), now = unlocked(save.coins), fresh = now.filter(h => !before.includes(h));
-  $('newhat').classList.toggle('hidden', !fresh.length);
-  if (fresh.length) { const h = fresh[fresh.length - 1]; $('newhat').innerHTML = A.svg(A.head(pick(KINDS), { mood: 'happy', hat: h }), '40 -50 320 320') + '<span>כובע חדש ללקוחות!</span>'; }
+  const before = prizesAt(coinsAtStart).length, fresh = prizesAt(save.coins).slice(before), pz = fresh[fresh.length - 1];
+  $('newhat').classList.toggle('hidden', !pz);
+  if (pz) { const [t, k] = pz, who = pick(KINDS); $('newhat').innerHTML = A.svg(A.head(who, { mood: 'happy', [t]: k }), '40 -50 320 320') + `<span>${t === 'hat' ? 'כובע חדש ללקוחות!' : 'משקפיים חדשים ללקוחות!'}</span>`; }
   $('end').classList.remove('hidden'); P.confetti(90); P.sfx.win(); P.say('איזה יום! כל הלקוחות יצאו מרוצים');
-  if (fresh.length) setTimeout(() => { if (!$('end').classList.contains('hidden')) P.say('יש כובע חדש!'); }, 3400);
+  if (pz) setTimeout(() => { if (!$('end').classList.contains('hidden')) P.say(pz[0] === 'hat' ? 'יש כובע חדש!' : 'יש משקפיים חדשים!'); }, 3400);
 }
 function start(m) {
   P.unlock(); gen++; mode = m; idx = -1; served = []; dayCoins = 0; coinsAtStart = save.coins; saidRemember = false; state = 'idle'; clearTimeout(closeT);
@@ -479,9 +515,12 @@ function menu() {
   const pics = [blank(), blank()];
   pics[0].layers = ['straw']; pics[0].frost = 'cream'; pics[0].tops.cherry = 1;
   pics[1].layers = ['choc', 'van', 'straw']; pics[1].frost = 'pink'; pics[1].tops.candle = 4; pics[1].tops.star = 1;
-  $('modes').innerHTML = ['יום רגיל', 'יום עמוס'].map((name, i) => `<button class="md" data-m="${i}"><svg viewBox="-160 -290 320 360">${STAND}<g transform="translate(0 -8)">${cake(pics[i])}</g></svg><b>${name}</b><small>${save.best[i] ? STAR_ICON + save.best[i] : ''}</small></button>`).join('');
-  const open = unlocked(save.coins), sil = s => s.replace(/(fill|stroke)="#[0-9a-fA-F]{6}"/g, '$1="#4a1030"');
-  $('shelf').innerHTML = `<svg class="jar" viewBox="-56 -120 112 126" aria-label="${save.coins} מטבעות">${jarArt(save.coins)}</svg><div class="hats">${HATS.map(([h, c]) => `<div class="hat">${open.includes(h) ? `<svg viewBox="110 -48 180 156">${A.HATS[h]}</svg>` : `<svg viewBox="110 -48 180 156"><g opacity=".2">${sil(A.HATS[h])}</g></svg><i>${c}</i>`}</div>`).join('')}</div>`;
+  const NOTE_PIC = `<g transform="rotate(-5) translate(0 -110)"><rect x="-112" y="-150" width="224" height="300" rx="10" fill="#a85a2c33" transform="translate(0 8)"/><rect x="-112" y="-150" width="224" height="300" rx="10" fill="#fffdf6"/><rect x="-36" y="-166" width="72" height="28" rx="5" fill="#ffc93c"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${-70 + (i % 2) * 34}" y="${-104 + i * 50}" width="${150 - (i % 2) * 34}" height="16" rx="8" fill="#4a1030" opacity=".75"/><circle cx="-90" cy="${-96 + i * 50}" r="11" fill="${i < 3 ? '#2bb3a3' : '#f0dcc6'}"/>`).join('')}</g>`;
+  $('modes').innerHTML = ['יום רגיל', 'יום עמוס', 'הזמנות בכתב'].map((name, i) => `<button class="md" data-m="${i}"><svg viewBox="-160 -290 320 360">${i === 2 ? NOTE_PIC : `${STAND}<g transform="translate(0 -8)">${cake(pics[i])}</g>`}</svg><b>${name}</b><small>${save.best[i] ? STAR_ICON + save.best[i] : ''}</small></button>`).join('');
+  const got = prizesAt(save.coins).length, sil = s => s.replace(/(fill|stroke)="#[0-9a-fA-F]{6}"/g, '$1="#4a1030"');
+  // six at a time: the shelf slides along as the jar fills
+  const from = Math.max(0, Math.min(PRIZES.length - 6, got - 3)), show = PRIZES.slice(from, from + 6);
+  $('shelf').innerHTML = `<svg class="jar" viewBox="-56 -120 112 126" aria-label="${save.coins} מטבעות">${jarArt(save.coins)}</svg><div class="hats">${show.map(p => `<div class="hat">${save.coins >= p[2] ? `<svg viewBox="${PRIZE_BOX[p[0]]}">${prizeArt(p)}</svg>` : `<svg viewBox="${PRIZE_BOX[p[0]]}"><g opacity=".2">${sil(prizeArt(p))}</g></svg><i>${p[2]}</i>`}</div>`).join('')}</div>`;
 }
 $('modes').addEventListener('click', e => { const b = e.target.closest('.md'); if (b) start(+b.dataset.m); });
 $('again').onclick = () => start(mode); $('home').onclick = menu; $('back').onclick = menu;

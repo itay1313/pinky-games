@@ -22,7 +22,7 @@
   .smile .eo { display:none; } .smile .eh { display:inline; }
 
   /* ---------- menu ---------- */
-  #menu { gap:clamp(4px,1.4vh,14px); overflow-y:auto; touch-action:pan-y; justify-content:safe center; }
+  #menu { gap:clamp(4px,1.4vh,14px); overflow-y:auto; overflow-x:hidden; touch-action:pan-y; justify-content:safe center; }
   #menu .top { position:absolute; top:max(10px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); width:auto; z-index:3; }
   .hero { display:flex; align-items:center; justify-content:center; gap:clamp(8px,3vw,32px); flex:none; }
   .hero h1 { font-size:min(clamp(64px,13.5vh,140px),19vw); color:var(--cream); text-shadow:0 5px 0 var(--cob-dd); }
@@ -158,7 +158,7 @@
   @media (min-aspect-ratio:5/4) and (min-height:481px) { .shelf { max-width:980px; } .bottle { flex-basis:16.666%; } }
 
   /* ---------- end ---------- */
-  #end { justify-content:center; gap:clamp(6px,2vh,18px); background:#4f0f27eb; z-index:5; text-align:center; overflow-y:auto; }
+  #end { justify-content:safe center; gap:clamp(6px,2vh,18px); background:#4f0f27eb; z-index:5; text-align:center; overflow-y:auto; overflow-x:hidden; }
   #end h2 { font-size:min(clamp(60px,14vh,124px),18vw); color:var(--sun); }
   #endArt { display:flex; align-items:flex-end; justify-content:center; height:clamp(110px,26vh,240px); }
   #endArt svg { height:100%; width:auto; display:block; }

@@ -25,6 +25,20 @@
     .guest svg { height:23vh; }
   }
 
+  .card { flex:none; display:flex; justify-content:center; align-items:center; gap:6px; padding:8px 0 0; }
+  .card span { width:46px; height:46px; border-radius:50%; background:#ffffff55; display:grid; place-items:center; position:relative; }
+  .card span svg { width:40px; height:40px; filter:grayscale(1) opacity(.35); transition:filter .4s; }
+  .card span.on { background:var(--cream); } .card span.on svg { filter:none; }
+  .card span.on::after { content:''; position:absolute; right:-3px; bottom:-3px; width:18px; height:18px; border-radius:50%; background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; }
+  .card b { font-weight:600; font-size:18px; display:flex; align-items:center; gap:3px; margin-inline-start:8px; } .card b svg { width:22px; height:22px; }
+  .guest .clean { animation:shine 2.4s ease-in-out infinite; transform-box:fill-box; transform-origin:center; } @keyframes shine { 50% { transform:scale(1.25) rotate(20deg); opacity:.6; } }
+  .items button.lock { background:#f3e6d2; } .items button.lock .swatch { opacity:.35; } .items button.lock::after { content:''; position:absolute; width:26px; height:26px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='10' width='14' height='11' rx='3' fill='%234a1030'/%3E%3Cpath d='M8 10V8a4 4 0 0 1 8 0v2' fill='none' stroke='%234a1030' stroke-width='2.6'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .items button { position:relative; }
+  .items button.new { animation:nudge 1s ease-in-out 4; }
+  .shake { animation:no .35s; } @keyframes no { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+  @media (max-height:460px) { .card { display:none; } }
+  @media (max-width:380px) { .card { gap:4px; } .card span { width:38px; height:38px; } .card span svg { width:32px; height:32px; } .card b { font-size:16px; margin-inline-start:4px; } }
+
   /* ---- treatment ---- */
   #spa { flex:1; display:flex; flex-direction:column; min-height:0; position:relative; transition:background .4s; }
   #stage { flex:1; min-height:0; width:100%; touch-action:none; display:block; }
@@ -81,6 +95,7 @@
 <body>
 <div id="room">
   <div class="bar"><button class="round" id="album-btn" aria-label="אלבום התמונות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9.5" r="1.3" fill="currentColor"/></svg></button><h1>את מי מקלחים?</h1><button class="round mute"></button></div>
+  <div class="card" id="card" aria-label="כרטיס מקלחות"></div>
   <div class="line" id="line"></div>
 </div>
 
@@ -113,7 +128,13 @@
 const $ = id => document.getElementById(id), A = Animals, P = Pinky, NS = 'http://www.w3.org/2000/svg';
 const ALBUM = 'pinky_salon_album';
 const FURS = [null, '#ff8fb8', '#7ad3c2', '#8fc1ff', '#c6a5ea', '#ffd95c'];
-const BGS = [['#8fd6cc', '#f0b182'], ['#ffc2d9', '#f0385b'], ['#ffd977', '#e98a3a'], ['#3b3a6f', '#26254f'], ['#a9d8f5', '#7cc06a']];
+const BGS = [['#8fd6cc', '#f0b182'], ['#ffc2d9', '#f0385b'], ['#ffd977', '#e98a3a'], ['#3b3a6f', '#26254f'], ['#a9d8f5', '#7cc06a'], ['#9fdcf2', '#f6d488'], ['#d6ecf7', '#fff6e6'], ['#c9ecb0', '#5aa84e'], ['#ffe9b8', '#ff8fb8']];
+// the first five rooms are open from the start; one more opens every three baths
+const FREE_BGS = 5, PER_BG = 3;
+const SPA = 'pinky_salon', spa = Object.assign({ baths: 0, done: [], rounds: 0 }, P.store.get(SPA, {})); if (!Array.isArray(spa.done)) spa.done = [];
+const openBgs = () => Math.min(BGS.length, FREE_BGS + Math.floor(spa.baths / PER_BG));
+const PAINT = ['#ff8fb8', '#2bb3a3', '#ffc93c', '#4fa8e8', '#f0385b'], mess = {};
+const messOf = k => mess[k] || (mess[k] = Math.random() < .45 ? 'paint' : 'mud');
 const TOOL = {
   soap: '<rect x="8" y="24" width="84" height="52" rx="20" fill="#ffc93c"/><g fill="#d99a00"><circle cx="30" cy="42" r="6"/><circle cx="56" cy="56" r="7"/><circle cx="74" cy="38" r="5"/><circle cx="34" cy="62" r="4"/></g><g fill="#fff"><circle cx="22" cy="78" r="13"/><circle cx="46" cy="83" r="15"/><circle cx="72" cy="79" r="13"/></g>',
   rinse: '<path d="M58 40 Q84 44 84 96" fill="none" stroke="#f0385b" stroke-width="12" stroke-linecap="round"/><path d="M14 22 L52 10 Q68 26 62 44 L24 56Z" fill="#f0385b"/><path d="M10 24 Q4 42 20 58" stroke="#b91c42" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M8 66v12M22 70v14M-2 52v8" stroke="#4fa8e8" stroke-width="7" stroke-linecap="round"/>',
@@ -123,7 +144,7 @@ const ORDER = ['soap', 'rinse', 'dry'];
 const SAY = { soap: 'איזה לכלוך! משפשפים בסבון', rinse: 'עכשיו שוטפים את הקצף', dry: 'ברר, רטוב! מייבשים', dress: 'נקי ונוצץ! מה נלבש?' };
 const inBody = (x, y) => ((x - 200) / 98) ** 2 + ((y - 165) / 86) ** 2 < 1 || ((x - 200) / 100) ** 2 + ((y - 315) / 90) ** 2 < 1;
 
-let kind, look, phase, last = null, down = false, tab = 'hat', resting, wish = null, granted = 0;
+let kind, look, phase, stamped = false, last = null, down = false, tab = 'hat', resting, wish = null, granted = 0;
 
 function el(parent, html, life) {
   const g = document.createElementNS(NS, 'g'); g.innerHTML = html; parent.appendChild(g);
@@ -131,19 +152,29 @@ function el(parent, html, life) {
   return g;
 }
 const paintPet = () => { $('pet').innerHTML = A.draw(kind, look); };
-const blob = (x, y, r) => { let d = ''; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, q = r * (.75 + Math.random() * .45); d += `<circle cx="${x + Math.cos(a) * q * .6}" cy="${y + Math.sin(a) * q * .6}" r="${q * .55}"/>`; } return `<g fill="#8a5a3c">${d}<circle cx="${x}" cy="${y}" r="${r * .7}"/></g><circle cx="${x - r * .2}" cy="${y - r * .2}" r="${r * .22}" fill="#a87550"/>`; };
+const blob = (x, y, r, c = '#8a5a3c') => { let d = ''; for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, q = r * (.75 + Math.random() * .45); d += `<circle cx="${x + Math.cos(a) * q * .6}" cy="${y + Math.sin(a) * q * .6}" r="${q * .55}"/>`; } return `<g fill="${c}">${d}<circle cx="${x}" cy="${y}" r="${r * .7}"/></g><circle cx="${x - r * .2}" cy="${y - r * .2}" r="${r * .22}" fill="${A.shade(c, .2)}"/>`; };
 
 // ---------- waiting room ----------
-Object.keys(A.KINDS).forEach((k, i) => {
-  const b = document.createElement('button'); b.className = 'guest'; b.style.animationDelay = i * .06 + 's'; b.setAttribute('aria-label', A.KINDS[k].name);
-  const spots = [[150, 120, 20], [262, 205, 17], [160, 300, 22], [240, 350, 18]].map(s => blob(...s)).join('');
-  b.innerHTML = A.svg(A.draw(k) + spots);
-  b.onclick = () => { P.unlock(); P.sfx.good(); start(k); };
-  $('line').appendChild(b);
-});
+// ---------- waiting room ----------
+// A round is all six animals. Washed ones wait clean and sparkly; the dirty ones still have their mud (or paint) on.
+const STAR_SVG = c => `<svg viewBox="0 0 24 24"><path d="${A.star(12, 12.5, 11)}" fill="${c}"/></svg>`;
+function room() {
+  if (spa.done.length >= 6) { spa.done = []; P.store.set(SPA, spa); for (const k in mess) delete mess[k]; }
+  $('card').innerHTML = Object.keys(A.KINDS).map(k => `<span class="${spa.done.includes(k) ? 'on' : ''}">${A.svg(A.head(k, { mood: spa.done.includes(k) ? 'happy' : undefined }), '90 60 220 220')}</span>`).join('') + (spa.rounds ? `<b>${STAR_SVG('#ffb000')}${spa.rounds}</b>` : '');
+  $('line').innerHTML = '';
+  Object.keys(A.KINDS).forEach((k, i) => {
+    const b = document.createElement('button'), clean = spa.done.includes(k), m = messOf(k); b.className = 'guest'; b.style.animationDelay = i * .06 + 's'; b.setAttribute('aria-label', A.KINDS[k].name + (clean ? ', נקי' : ''));
+    const spots = clean ? [[120, 40, 16], [300, 120, 12], [96, 250, 10]].map(([x, y, r], n) => `<path class="clean" style="animation-delay:${n * .5}s" d="${A.star(x, y, r)}" fill="#fff"/>`).join('')
+      : [[150, 120, 20], [262, 205, 17], [160, 300, 22], [240, 350, 18]].map((s, n) => blob(...s, m === 'paint' ? PAINT[(n + i) % 5] : '#8a5a3c')).join('');
+    b.innerHTML = A.svg(A.draw(k, clean ? { mood: 'happy' } : {}) + spots);
+    b.onclick = () => { P.unlock(); P.sfx.good(); start(k); };
+    $('line').appendChild(b);
+  });
+}
+room();
 
 function start(k) {
-  kind = k; look = { hat: null, glasses: null, neck: null, fur: null, bg: 0 }; $('fx').innerHTML = '';
+  kind = k; stamped = false; look = { hat: null, glasses: null, neck: null, fur: null, bg: 0 }; $('fx').innerHTML = '';
   paintPet(); dirty();
   scene(0);
   $('tub').classList.remove('away');
@@ -155,9 +186,19 @@ function start(k) {
 function scene(i) {
   const [wall, floor] = BGS[i];
   $('spa').style.background = `linear-gradient(${wall} 0 72%, ${floor} 72%)`;
+  $('decor').innerHTML = decor(i) + '<ellipse cx="200" cy="420" rx="170" ry="24" fill="#4a1030" opacity=".14"/>';
+}
+const SPOTS = [[-20, 20], [20, 120], [-30, 230], [400, 10], [440, 120], [395, 225]];
+function decor(i) {
+  const flower = (x, y, r, c) => [0, 72, 144, 216, 288].map(a => `<circle cx="${(x + r * Math.cos(a / 57.3)).toFixed(1)}" cy="${(y + r * Math.sin(a / 57.3)).toFixed(1)}" r="${r * .8}" fill="${c}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${r * .7}" fill="#ffc93c"/>`;
+  const flake = (x, y, r) => `<g stroke="#fff" stroke-width="3.4" stroke-linecap="round">${[0, 60, 120].map(a => `<path d="M${(x - r * Math.cos(a / 57.3)).toFixed(1)} ${(y - r * Math.sin(a / 57.3)).toFixed(1)}L${(x + r * Math.cos(a / 57.3)).toFixed(1)} ${(y + r * Math.sin(a / 57.3)).toFixed(1)}"/>`).join('')}</g>`;
+  if (i === 5) return '<circle cx="-6" cy="10" r="46" fill="#ffc93c"/><circle cx="-6" cy="10" r="34" fill="#ffd95c"/>' + [[380, 60], [420, 170], [-10, 190]].map(([x, y]) => `<path d="M${x - 30} ${y} q15 -14 30 0 t30 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`).join('');
+  if (i === 6) return SPOTS.map(([x, y], n) => flake(x, y, 10 + n % 3 * 4)).join('') + [[60, 60], [350, 80], [100, 250], [300, 260]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`).join('');
+  if (i === 7) return SPOTS.map(([x, y], n) => flower(x, y, 9 + n % 3 * 3, ['#ff8fb8', '#fff6e6', '#f0385b'][n % 3])).join('');
+  if (i === 8) return '<g fill="none" stroke-width="14" opacity=".75"><path d="M-40 260 A240 240 0 0 1 440 260" stroke="#f0385b"/><path d="M-26 260 A226 226 0 0 1 426 260" stroke="#ffc93c"/><path d="M-12 260 A212 212 0 0 1 412 260" stroke="#2bb3a3"/></g>';
   const dots = i === 3 ? '#fff6e6' : '#ffffff';
-  $('decor').innerHTML = [[-20, 20], [20, 120], [-30, 230], [400, 10], [440, 120], [395, 225]].map(([x, y], n) =>
-    i === 3 ? `<path d="${A.star(x, y, 12 + n % 3 * 4)}" fill="#ffc93c"/>` : i === 1 ? `<path d="${A.heart(x, y, 15)}" fill="${dots}" opacity=".7"/>` : `<circle cx="${x}" cy="${y}" r="${12 + n % 3 * 7}" fill="${dots}" opacity=".45"/><circle cx="${x - 5}" cy="${y - 5}" r="4" fill="#fff"/>`).join('') + '<ellipse cx="200" cy="420" rx="170" ry="24" fill="#4a1030" opacity=".14"/>';
+  return SPOTS.map(([x, y], n) =>
+    i === 3 ? `<path d="${A.star(x, y, 12 + n % 3 * 4)}" fill="#ffc93c"/>` : i === 1 ? `<path d="${A.heart(x, y, 15)}" fill="${dots}" opacity=".7"/>` : `<circle cx="${x}" cy="${y}" r="${12 + n % 3 * 7}" fill="${dots}" opacity=".45"/><circle cx="${x - 5}" cy="${y - 5}" r="4" fill="#fff"/>`).join('');
 }
 
 // ---------- washing ----------
@@ -177,18 +218,19 @@ function measure(s) { // coarse grid of how much is left, for progress
   const d = s.g.getImageData(0, 0, s.c.width, s.c.height).data; s.cells = [];
   for (let y = 66; y < 322; y += 16) for (let x = -SX + 8; x < CW - SX; x += 16) { const a = d[(Math.round((y + SY) * PX) * s.c.width + Math.round((x + SX) * PX)) * 4 + 3]; if (a > 40) s.cells.push({ x, y, v: 1 }); }
 }
-function splat(g, x, y, r) {
+function splat(g, x, y, r, c) {
   const n = 9, p = [...Array(n)].map((_, i) => { const a = i / n * TAU, q = r * R(.9, 1.2); return [x + Math.cos(a) * q, y + Math.sin(a) * q * .85]; });
   const shape = (k, dx, dy) => { g.beginPath(); p.forEach((c, i) => { const m = p[(i + 1) % n], X = v => x + (v - x) * k + dx, Y = v => y + (v - y) * k + dy; if (!i) g.moveTo((X(p[n - 1][0]) + X(c[0])) / 2, (Y(p[n - 1][1]) + Y(c[1])) / 2); g.quadraticCurveTo(X(c[0]), Y(c[1]), (X(c[0]) + X(m[0])) / 2, (Y(c[1]) + Y(m[1])) / 2); }); g.fill(); };
-  g.fillStyle = '#6e4429'; shape(1.06, 0, 2); g.fillStyle = '#8f5d3b'; shape(.94, 0, -1); g.fillStyle = '#8f5d3b'; for (let i = 0; i < 2; i++) { const X = x + R(-.5, .5) * r, L = r * R(.9, 1.5); g.beginPath(); g.roundRect(X - 5, y, 10, L, 5); g.fill(); } g.fillStyle = '#b58259'; g.beginPath(); g.ellipse(x - r * .35, y - r * .35, r * .26, r * .13, -.5, 0, TAU); g.fill();
-  for (let i = 0; i < 4; i++) { const a = R(0, TAU), q = r * R(1.15, 1.5); g.fillStyle = '#80512f'; g.beginPath(); g.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, R(2, 5), 0, TAU); g.fill(); }
+  const [c0, c1, c2, c3] = c ? [A.shade(c, -.18), c, A.shade(c, .35), A.shade(c, -.08)] : ['#6e4429', '#8f5d3b', '#b58259', '#80512f'];
+  g.fillStyle = c0; shape(1.06, 0, 2); g.fillStyle = c1; shape(.94, 0, -1); g.fillStyle = c1; for (let i = 0; i < 2; i++) { const X = x + R(-.5, .5) * r, L = r * R(.9, 1.5); g.beginPath(); g.roundRect(X - 5, y, 10, L, 5); g.fill(); } g.fillStyle = c2; g.beginPath(); g.ellipse(x - r * .35, y - r * .35, r * .26, r * .13, -.5, 0, TAU); g.fill();
+  for (let i = 0; i < 4; i++) { const a = R(0, TAU), q = r * R(1.15, 1.5); g.fillStyle = c3; g.beginPath(); g.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, R(2, 5), 0, TAU); g.fill(); }
 }
 async function dirty() {
   const me = kind; ready = false; foam = []; airB = []; drops = []; drips = []; tubFoam = 0; shake = 0; auto = null;
   shapes = await Promise.all([outline(A.head(kind)), outline(A.body(kind))]); if (kind !== me) return;
   mud = [sheet(), sheet()]; wet = [sheet(), sheet()];
   [[[126, 112, 34], [196, 88, 26], [266, 124, 36], [112, 186, 26], [286, 198, 30], [176, 216, 22], [236, 226, 22], [150, 150, 16]], [[140, 290, 34], [200, 262, 26], [262, 286, 34], [188, 318, 30], [120, 330, 24], [280, 330, 26]]].forEach((l, i) => {
-    const s = mud[i]; const dust = s.g.createLinearGradient(0, 30, 0, 95); dust.addColorStop(0, 'rgba(122,82,52,0)'); dust.addColorStop(1, 'rgba(122,82,52,.32)'); s.g.fillStyle = dust; s.g.fillRect(-SX, -SY, CW, CH); l.forEach(q => splat(s.g, q[0] + R(-8, 8), q[1] + R(-6, 6), q[2])); cut(s, shapes[i]); measure(s);
+    const s = mud[i], paint = messOf(kind) === 'paint'; if (!paint) { const dust = s.g.createLinearGradient(0, 30, 0, 95); dust.addColorStop(0, 'rgba(122,82,52,0)'); dust.addColorStop(1, 'rgba(122,82,52,.32)'); s.g.fillStyle = dust; s.g.fillRect(-SX, -SY, CW, CH); } l.forEach((q, n) => splat(s.g, q[0] + R(-8, 8), q[1] + R(-6, 6), q[2], paint ? PAINT[(n * 2 + i) % 5] : null)); cut(s, shapes[i]); measure(s);
   });
   ready = true;
 }
@@ -204,7 +246,7 @@ function wipe(l, x, y, r, k) { // take paint off under the tool, harder in the m
 function soak(x, y, r) { wet.forEach((s, i) => { const [hx, hy] = i ? [x, y] : toHead(x, y), g = s.g; g.fillStyle = 'rgba(52,96,160,.06)'; g.beginPath(); g.arc(hx, hy, r, 0, TAU); g.fill(); cut(s, shapes[i]); }); }
 
 function setPhase(p) {
-  phase = p; idle = 0; auto = null; P.say(SAY[p]); hush();
+  phase = p; idle = 0; auto = null; P.say(p === 'soap' && messOf(kind) === 'paint' ? 'אוי, צבע בכל מקום! משפשפים בסבון' : SAY[p]); hush();
   $('tools').innerHTML = ORDER.map((t, i) => `<button class="tool ${t === p ? 'now' : ''} ${ORDER.indexOf(p) > i || p === 'dress' ? 'done' : ''}" data-t="${t}" aria-label="${{ soap: 'סבון', rinse: 'מקלחת', dry: 'פן' }[t]}"><svg viewBox="-4 0 104 100">${TOOL[t]}</svg></button>`).join('');
   stage.classList.toggle('tooling', p !== 'dress'); toolS = 0;
   if (p === 'dry') { wet.forEach((s, i) => { s.g.clearRect(-SX, -SY, CW, CH); s.g.fillStyle = 'rgba(52,96,160,.24)'; s.g.fillRect(-SX, -SY, CW, CH); for (let n = 0; n < 34; n++) { const x = R(90, 310), y = R(60, 340), q = R(3.5, 8); s.g.fillStyle = 'rgba(120,190,240,.9)'; s.g.beginPath(); s.g.moveTo(x, y - q * 1.9); s.g.quadraticCurveTo(x + q * 1.5, y, x, y + q); s.g.quadraticCurveTo(x - q * 1.5, y, x, y - q * 1.9); s.g.fill(); s.g.fillStyle = '#fff'; s.g.beginPath(); s.g.arc(x - q * .3, y, q * .28, 0, TAU); s.g.fill(); } cut(s, shapes[i]); measure(s); }); foam = []; }
@@ -213,8 +255,24 @@ function setPhase(p) {
     shake = .9; for (let i = 0; i < 46; i++) drops.push({ x: 200 + R(-90, 90), y: R(80, 320), vx: R(-420, 420), vy: R(-380, 20), r: R(2.5, 6), l: 1, fly: 1 });
     for (let i = 0; i < 9; i++) P.hiss(.05, 1500 + i * 120, .05); P.tone(170, .7, { type: 'sine', to: 240, vol: .1 }); $('pet').classList.add('smile');
     setTimeout(() => { if (phase !== 'dress') return; $('tub').classList.add('away'); tubFoam = 0; $('pet').classList.add('hop'); sparkle(14); P.sfx.win(); setTimeout(() => $('pet').classList.remove('hop', 'smile'), 1000); }, 950);
-    setTimeout(() => { if (phase !== 'dress') return; $('tools').classList.add('hidden'); $('dress').classList.remove('hidden'); $('snap').classList.remove('hidden'); tab = 'hat'; wardrobe(); makeWish(); layout(); }, 1900);
+    const { gift, full } = stamp(), k = kind;
+    setTimeout(() => {
+      if (phase !== 'dress' || kind !== k) return; $('tools').classList.add('hidden'); $('dress').classList.remove('hidden'); $('snap').classList.remove('hidden'); tab = gift ? 'bg' : 'hat'; wardrobe(); layout();
+      // good news first, one line at a time, then the animal asks for something
+      let at = 300; const later = (fn, wait) => { setTimeout(() => { if (phase === 'dress' && kind === k) fn(); }, at); at += wait; };
+      if (full) later(() => { P.confetti(120); P.sfx.win(); P.say('כולם נקיים! איזה ספא!'); }, 2600);
+      if (gift) later(() => { const n = $('items').querySelector(`[data-v="${openBgs() - 1}"]`); if (n) { n.classList.add('new'); n.scrollIntoView({ inline: 'center', block: 'nearest' }); } P.sfx.good(); P.say('רקע חדש במתנה!'); }, 2400);
+      if (at > 300) later(makeWish, 0); else makeWish();
+    }, 1900);
   }
+}
+// every finished bath counts: a stamp on the card, and every third bath opens a new room
+function stamp() {
+  if (stamped) return {}; stamped = true; const before = openBgs(); spa.baths++;
+  if (!spa.done.includes(kind)) spa.done.push(kind);
+  const full = spa.done.length >= 6; if (full) spa.rounds++;
+  P.store.set(SPA, spa);
+  return { gift: openBgs() > before, full };
 }
 function hush() { scrub.set(0); water.set(0); wind.set(0); }
 function sparkle(n) { for (let i = 0; i < n; i++) setTimeout(() => el($('fx'), `<path class="tw" d="${A.star(80 + Math.random() * 240, 40 + Math.random() * 340, 12 + Math.random() * 12)}" fill="#fff"/>`, 850), i * 60); }
@@ -236,7 +294,7 @@ function rub(x0, y0, x1, y1) {
   for (let i = 1; i <= n; i++) {
     const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
     if (phase === 'soap') {
-      wipe(mud, x, y, 44, .12); if (inBody(x, y)) { for (let k = 0; k < 2; k++) addFoam(x + R(-36, 36), y + R(-26, 28), Math.random() < .25 ? R(13, 20) : R(6, 12)); if (Math.random() < .05) bubble(x, y - 20); if (Math.random() < .1 && left(mud) > .15) drips.push({ x: x + R(-20, 20), y: y + 20, v: 20, c: '#8f5d3b', l: 1 }); if (Math.random() < .12) P.tone(R(500, 1100), .04, { type: 'sine', to: 1500, vol: .025 }); }
+      wipe(mud, x, y, 44, .12); if (inBody(x, y)) { for (let k = 0; k < 2; k++) addFoam(x + R(-36, 36), y + R(-26, 28), Math.random() < .25 ? R(13, 20) : R(6, 12)); if (Math.random() < .05) bubble(x, y - 20); if (Math.random() < .1 && left(mud) > .15) drips.push({ x: x + R(-20, 20), y: y + 20, v: 20, c: messOf(kind) === 'paint' ? PAINT[Math.random() * 5 | 0] : '#8f5d3b', l: 1 }); if (Math.random() < .12) P.tone(R(500, 1100), .04, { type: 'sine', to: 1500, vol: .025 }); }
     } else if (phase === 'dry') wipe(wet, x, y, 52, .08);
   }
   if (phase === 'soap' && Math.random() < dist / 260) P.tone(R(900, 1200), .07, { type: 'sine', to: R(1300, 1700), vol: .03 }); // squeaky clean
@@ -371,13 +429,14 @@ function wardrobe() {
   $('tabs').innerHTML = Object.keys(TABS).map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${ICONS[t]}</button>`).join('');
   let h;
   if (tab === 'fur') h = FURS.map((c, i) => `<button data-v="${i}" class="${look.fur === c ? 'on' : ''}" aria-label="צבע ${i + 1}"><span class="swatch" style="background:${c || A.KINDS[kind].fur}"></span></button>`);
-  else if (tab === 'bg') h = BGS.map((c, i) => `<button data-v="${i}" class="${look.bg === i ? 'on' : ''}" aria-label="רקע ${i + 1}"><span class="swatch" style="border-radius:12px;background:linear-gradient(${c[0]} 65%,${c[1]} 65%)"></span></button>`);
+  else if (tab === 'bg') h = BGS.map((c, i) => `<button data-v="${i}" class="${look.bg === i ? 'on' : ''} ${i >= openBgs() ? 'lock' : ''}" aria-label="רקע ${i + 1}${i >= openBgs() ? ', נעול' : ''}"><span class="swatch" style="border-radius:12px;background:linear-gradient(${c[0]} 65%,${c[1]} 65%)"></span></button>`);
   else h = [`<button data-v="" class="${look[tab] ? '' : 'on'}" aria-label="בלי">${NONE}</button>`, ...Object.entries(TABS[tab]).map(([k, s], i) => `<button data-v="${k}" class="${look[tab] === k ? 'on' : ''}" aria-label="${TAB_NAME[tab]} ${i + 1}"><svg viewBox="${BOX[tab]}">${s}</svg></button>`)];
   $('items').innerHTML = h.join('');
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; P.sfx.tap(); wardrobe(); $('items').scrollLeft = 0; });
 $('items').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v;
+  if (b.classList.contains('lock')) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); P.sfx.bad(); P.say('עוד כמה מקלחות והרקע הזה נפתח'); return; }
   if (tab === 'fur') look.fur = FURS[v]; else if (tab === 'bg') { look.bg = +v; scene(look.bg); } else look[tab] = v || null;
   paintPet(); tickle(); checkWish(); $('items').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
 });
@@ -402,7 +461,7 @@ function checkWish() {
 }
 
 // ---------- photos ----------
-const picture = p => A.svg(`<rect x="-20" y="-60" width="440" height="500" fill="${BGS[p.bg][0]}"/><rect x="-20" y="360" width="440" height="90" fill="${BGS[p.bg][1]}"/>` + A.draw(p.kind, { ...p, mood: 'happy' }), '-20 -60 440 500');
+const picture = p => { const b = BGS[p.bg] ? p.bg : 0; return A.svg(`<rect x="-20" y="-60" width="440" height="500" fill="${BGS[b][0]}"/><rect x="-20" y="360" width="440" height="90" fill="${BGS[b][1]}"/>` + decor(b) + A.draw(p.kind, { ...p, mood: 'happy' }), '-20 -60 440 500'); };
 $('snap').onclick = () => {
   $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
   P.hiss(.08, 5000, .12); P.tone(1400, .05); const p = { kind, ...look };
@@ -410,7 +469,7 @@ $('snap').onclick = () => {
   $('shot-pic').innerHTML = picture(p); $('shot').classList.remove('hidden'); P.confetti(50); setTimeout(P.sfx.win, 200); P.say('איזה יופי!');
 };
 $('more').onclick = () => $('shot').classList.add('hidden');
-const toRoom = () => { phase = null; hush(); $('shot').classList.add('hidden'); $('spa').classList.add('hidden'); $('room').classList.remove('hidden'); P.sfx.tap(); };
+const toRoom = () => { phase = null; hush(); room(); $('shot').classList.add('hidden'); $('spa').classList.add('hidden'); $('room').classList.remove('hidden'); P.sfx.tap(); };
 $('next').onclick = toRoom; $('back').onclick = toRoom;
 $('album-btn').onclick = () => { const l = P.store.get(ALBUM, []); $('wall').innerHTML = l.length ? l.map(p => `<div class="photo">${picture(p)}</div>`).join('') : '<p>עוד אין כאן תמונות. מקלחים, מלבישים ומצלמים!</p>'; $('album').classList.remove('hidden'); P.sfx.tap(); };
 $('album-x').onclick = () => $('album').classList.add('hidden');

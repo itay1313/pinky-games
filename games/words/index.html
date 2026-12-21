@@ -20,12 +20,12 @@
   .pill svg { width:26px; height:26px; flex:none; }
 
   /* ---------- menu ---------- */
-  #menu { overflow-y:auto; touch-action:pan-y; justify-content:safe center; gap:clamp(10px,2.6vh,26px); }
+  #menu { overflow-y:auto; overflow-x:hidden; touch-action:pan-y; justify-content:safe center; gap:clamp(10px,2.6vh,26px); }
   #menu > .mute { position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(14px,env(safe-area-inset-left)); }
   .mast { display:flex; align-items:center; gap:clamp(4px,2vw,20px); }
   .mast h1 { font-size:min(clamp(64px,15vh,148px),19vw); color:var(--ink); text-shadow:0 5px 0 var(--paper); }
   .mast .buddy { width:min(clamp(70px,15vh,150px),22vw); animation:bob 1.3s ease-in-out infinite alternate; }
-  .mast .blocks { display:flex; gap:6px; margin-top:-6px; justify-content:center; }
+  .mast .blocks { display:flex; gap:6px; margin-top:clamp(6px,1.2vh,12px); justify-content:center; }
   .mast .blocks i { font:normal 600 clamp(20px,4.4vh,34px) var(--lf); width:1.5em; height:1.6em; display:grid; place-items:center; background:var(--paper); border-radius:.32em; box-shadow:0 .14em 0 var(--edge); transform:rotate(var(--r)); animation:drop .5s calc(var(--i)*90ms + .2s) cubic-bezier(.2,.9,.3,1.5) backwards; }
   .mast .blocks i:nth-child(2) { background:var(--sun); box-shadow:0 .14em 0 var(--sun-d); }
   @keyframes drop { from { transform:translateY(-60px) rotate(20deg); opacity:0; } }
@@ -123,7 +123,7 @@
   .opt.fade { opacity:.25; transform:scale(.9); }
 
   /* end */
-  #end { background:#4a1030e8; color:var(--paper); z-index:6; justify-content:safe center; gap:clamp(10px,2.4vh,22px); overflow-y:auto; }
+  #end { background:#4a1030e8; color:var(--paper); z-index:6; justify-content:safe center; gap:clamp(10px,2.4vh,22px); overflow-y:auto; overflow-x:hidden; }
   #end h2 { font-size:min(clamp(72px,16vh,130px),19vw); color:var(--sun); }
   #party { display:flex; justify-content:center; } #party svg { height:clamp(96px,22vh,200px); margin:0 -14px; animation:jump .55s calc(var(--i)*.12s) ease-in-out infinite alternate; } @keyframes jump { to { transform:translateY(-22px); } }
   #end p { font-size:24px; text-align:center; } #end .stars { display:flex; gap:8px; } #end .stars svg { width:64px; } #end .stars .off { opacity:.22; }
@@ -133,7 +133,7 @@
   @media (max-height:500px) { #party svg { height:80px; } #end h2 { font-size:64px; } #end .stars svg { width:44px; } #big { font-size:90px; } }
 
   /* collection book */
-  #book { overflow-y:auto; touch-action:pan-y; gap:14px; }
+  #book { overflow-y:auto; overflow-x:hidden; touch-action:pan-y; gap:14px; }
   #book .bar h2 { flex:1; font-size:min(64px,12vw); color:var(--ink); text-shadow:0 4px 0 var(--paper); text-align:center; }
   #shelf { width:100%; max-width:1000px; display:flex; flex-direction:column; gap:18px; padding-bottom:20px; }
   #shelf h3 { display:flex; align-items:center; gap:10px; color:var(--ink); font-weight:600; font-size:20px; }
@@ -332,6 +332,15 @@ function fit() {
   const { per, rows, t } = best;
   const p = land ? Math.min(W * .38, H * .9) : Math.max(90, Math.min(W * .82, rem - rows * t * 1.36 - 10, 400));
   R.setProperty('--s', s + 'px'); R.setProperty('--t', t + 'px'); R.setProperty('--p', p + 'px'); R.setProperty('--per', per);
+  // on a short phone the sums above can run a little past the bottom: shrink the picture, then the tiles, until it all fits
+  // (layout boxes, not getBoundingClientRect: the tiles are mid deal animation, moved down by a transform)
+  const over = () => { const b = st.clientHeight, top = el => { let y = 0; for (let e = el; e && e !== st; e = e.offsetParent) y += e.offsetTop; return y; }; return Math.max(0, ...[...$('tray').children, ...$('slots').children, $('card')].map(e => top(e) + e.offsetHeight - b)); };
+  let pp = p, tt = t, ss = s;
+  for (let i = 0; i < 12; i++) {
+    const o = over(); if (o < 1) break;
+    if (pp > 72) pp = Math.max(72, pp - o - 2); else { tt *= .93; ss *= .95; }
+    R.setProperty('--p', pp + 'px'); R.setProperty('--t', tt + 'px'); R.setProperty('--s', ss + 'px');
+  }
 }
 addEventListener('resize', () => fit());
 

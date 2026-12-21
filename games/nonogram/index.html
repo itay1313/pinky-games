@@ -16,7 +16,7 @@
   .ico { fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 
   /* ---------- menu / album ---------- */
-  #menu { gap:clamp(6px,1.6vh,16px); overflow-y:auto; touch-action:pan-y; }
+  #menu { gap:clamp(6px,1.6vh,16px); overflow-y:auto; overflow-x:hidden; touch-action:pan-y; }
   .top { width:100%; display:flex; align-items:center; gap:10px; flex:none; }
   .ttl { position:relative; display:flex; align-items:flex-end; justify-content:center; gap:8px; flex:none; margin-top:-6px; }
   #menu h1 { font-size:min(clamp(60px,13vh,128px),19vw); color:var(--cream); text-shadow:0 5px 0 var(--cob-d); }
@@ -80,6 +80,13 @@
   .spark { position:absolute; width:8px; height:8px; margin:-4px; border-radius:50%; pointer-events:none; z-index:6; }
   .hand { position:absolute; width:62px; height:62px; margin:-8px 0 0 -22px; pointer-events:none; z-index:7; filter:drop-shadow(0 4px 0 #0003); }
 
+  /* zoom: a 12x12 board on a narrow phone shows a window of it, clues pinned to its edges */
+  #cc, #rc { position:absolute; left:0; top:0; }
+  #paper.zoom #cc, #paper.zoom #rc { pointer-events:auto; touch-action:none; cursor:grab; }
+  #paper.glide #grid, #paper.glide #lines, #paper.glide #cc, #paper.glide #rc { transition:transform .38s cubic-bezier(.3,.9,.3,1), clip-path .38s cubic-bezier(.3,.9,.3,1); }
+  #map { width:64px; height:64px; border-radius:18px; background:#ffffff26; display:grid; place-items:center; touch-action:none; flex:none; }
+  #map svg { width:52px; height:52px; display:block; }
+  #map.pulse { animation:mapp 1s ease-in-out 3; } @keyframes mapp { 50% { transform:scale(1.15); box-shadow:0 0 0 6px #ffc93c88; } }
   .tools { width:100%; display:flex; align-items:center; justify-content:center; gap:12px; flex:none; }
   .tool { width:84px; height:64px; border-radius:20px; background:#ffffff26; color:var(--cream); display:grid; place-items:center; transition:transform .18s cubic-bezier(.3,1.6,.5,1), background .2s; }
   .tool svg { width:38px; height:38px; }
@@ -102,7 +109,7 @@
   @keyframes popn { from { transform:scale(0) rotate(20deg); } }
 
   /* ---------- end ---------- */
-  #end { justify-content:center; gap:clamp(6px,2vh,18px); background:#163180e6; color:var(--cream); z-index:5; text-align:center; overflow-y:auto; }
+  #end { justify-content:safe center; gap:clamp(6px,2vh,18px); background:#163180e6; color:var(--cream); z-index:5; text-align:center; overflow-y:auto; overflow-x:hidden; }
   #end h2 { font-size:min(clamp(56px,12vh,112px),17vw); color:var(--sun); }
   #endpic { width:min(44vh,62vw,330px); aspect-ratio:1; background:var(--paper); border-radius:18px; padding:5%; box-shadow:0 8px 0 #0c1d5a; rotate:-2deg; animation:land .7s cubic-bezier(.2,.9,.3,1.4) backwards; position:relative; flex:none; }
   #endpic svg { width:100%; height:100%; overflow:visible; }
@@ -157,6 +164,7 @@
   <div class="tools">
     <button class="tool on" id="tFill" aria-label="צביעה" aria-pressed="true"><svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="5" fill="currentColor"/><path d="M12 15 h10" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></svg></button>
     <button class="tool" id="tX" aria-label="איקס, משבצת ריקה" aria-pressed="false"><svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 3" opacity=".55"/><path d="M14 14 L26 26 M26 14 L14 26" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg></button>
+    <button class="hidden" id="map" aria-label="מפת הלוח: נוגעים כדי לזוז"></button>
     <div id="pal" aria-hidden="true"></div>
   </div>
 </div>
@@ -303,7 +311,7 @@ function start(p) {
     rowDone: Array(N).fill(false), colDone: Array(N).fill(false), filled: 0, mistakes: 0, hints: 3, used: 0, t: 0, last: performance.now(), over: false, mode: 'fill', tut: p === PUZ[0] && !save.tut ? 1 : 0, saidOops: false, saidX: false, idle: Date.now() };
   ['menu', 'end'].forEach(x => $(x).classList.add('hidden')); $('game').classList.remove('hidden');
   $('paper').className = ''; $('paper').querySelectorAll('#reveal,#name').forEach(x => x.remove());
-  setMode('fill', true); build(); fit(); paintStatus();
+  setMode('fill', true); build(); G.ox = undefined; fit(); paintStatus();
   // empty lines (clue 0) are done from the start
   for (let i = 0; i < N; i++) { if (!p.rc[i].length) lineDone('r', i, true); if (!p.cc[i].length) lineDone('c', i, true); }
   tick = setInterval(() => { if (!G || G.over) return; const now = performance.now(); if (!document.hidden) G.t += (now - G.last) / 1000; G.last = now; $('time').textContent = fmt(G.t); idleNudge(); }, 250);
@@ -325,41 +333,90 @@ function build() {
   G.cells = [...$('grid').children]; G.rcl = [...$('rc').children]; G.ccl = [...$('cc').children];
 }
 
-// biggest cell size that fits the stage with its clues, no scrolling, no zoom
+// biggest cell size that fits the stage with its clues, no scrolling.
+// A 12x12 board on a narrow phone would get cells too small for a finger, so it zooms in: the board shows a window
+// with the clues pinned to its edges, a little map in the tool row, and the window glides when you drag the clues.
 let L = {};
-function fit() {
+const MIN_CELL = 26;
+function fit(full) {
   if (!G) return; const st = $('stage'), W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
-  const { p, N } = G, rcMax = Math.max(...p.rc.map(c => Math.max(1, c.length))), ccMax = Math.max(...p.cc.map(c => Math.max(1, c.length))), wide = n => n >= 10;
-  const rcW = s => { const f = font(s); return Math.max(...p.rc.map(c => (c.length ? c : [0]).reduce((a, v) => a + f * (wide(v) ? 1.2 : .78), 0))); };
+  const { p, N } = G, ccMax = Math.max(...p.cc.map(c => Math.max(1, c.length))), wide = n => n >= 10;
   const font = s => Math.max(12, Math.min(34, s * .52));
-  let s = 72, pad, g5, gw, gh, cw, chh, tot;
-  for (; s >= 10; s -= .5) {
-    pad = Math.max(8, Math.min(18, s * .35)); g5 = N > 5 ? Math.max(2, s * .07) : 0;
-    gw = N * s + Math.floor((N - 1) / 5) * g5; cw = rcW(s) + font(s) * .35; chh = ccMax * font(s) * 1.08 + font(s) * .25;
-    tot = [pad * 2 + gw + cw, pad * 2 + chh + gw];
-    if (tot[0] <= W - 6 && tot[1] <= H - 14) break;
+  const rcW = s => { const f = font(s); return Math.max(...p.rc.map(c => (c.length ? c : [0]).reduce((a, v) => a + f * (wide(v) ? 1.2 : .78), 0))); };
+  const dims = s => { const f = font(s), pad = Math.max(8, Math.min(18, s * .35)), g5 = N > 5 ? Math.max(2, s * .07) : 0; return { pad, g5, gw: N * s + Math.floor((N - 1) / 5) * g5, cw: rcW(s) + f * .35, chh: ccMax * f * 1.08 + f * .25 }; };
+  let s = 72, D;
+  for (; s >= 10; s -= .5) { D = dims(s); if (D.pad * 2 + D.gw + D.cw <= W - 6 && D.pad * 2 + D.chh + D.gw <= H - 14) break; }
+  let zoom = false;
+  if (!full && N >= 10 && s < MIN_CELL && !G.over) {
+    for (let z = 31; z >= MIN_CELL; z -= .5) { const d = dims(z); if (W - 6 - d.pad * 2 - d.cw >= z * 6.2 && H - 14 - d.pad * 2 - d.chh >= z * 6.2) { s = z; D = d; zoom = true; break; } }
   }
-  const f = font(s), xs = [...Array(N).keys()].map(i => i * s + Math.floor(i / 5) * g5);
-  L = { s, pad, g5, gw, xs, gx: pad, gy: pad + chh, f, cw, chh };
-  const pw = tot[0], ph = tot[1], paper = $('paper');
-  Object.assign(paper.style, { width: pw + 'px', height: ph + 'px', left: (W - pw) / 2 + 'px', top: Math.max(4, (H - ph) / 2 - 3) + 'px', '--s': s + 'px' });
-  paper.style.setProperty('--s', s + 'px');
+  const { pad, g5, gw, cw, chh } = D, f = font(s), xs = [...Array(N).keys()].map(i => i * s + Math.floor(i / 5) * g5);
+  // the window is a whole number of cells wide, so no sliver of a cell peeks in at its edge
+  const span = k => Math.max(...xs.slice(0, N - k + 1).map((x, i) => xs[i + k - 1] + s - x));
+  const cells = avail => { let k = N; while (k > 1 && span(k) > avail) k--; return span(k); };
+  const vw = zoom ? cells(W - 6 - pad * 2 - cw) : gw, vh = zoom ? cells(H - 14 - pad * 2 - chh) : gw;
+  if (zoom && vw >= gw && vh >= gw) zoom = false;
+  L = { s, pad, g5, gw, xs, gx: pad, gy: pad + chh, f, cw, chh, vw, vh, zoom, ox: 0, oy: 0 };
+  const pw = pad * 2 + vw + cw, ph = pad * 2 + chh + vh, paper = $('paper');
+  Object.assign(paper.style, { width: pw + 'px', height: ph + 'px', left: (W - pw) / 2 + 'px', top: Math.max(4, (H - ph) / 2 - 3) + 'px' });
+  paper.style.setProperty('--s', s + 'px'); paper.classList.toggle('zoom', zoom); paper.classList.remove('glide');
   const grid = $('grid'); Object.assign(grid.style, { left: L.gx + 'px', top: L.gy + 'px', width: gw + 'px', height: gw + 'px' });
   const inset = Math.max(1, s * .07);
   G.cells.forEach((el, i) => { const r = i / N | 0, c = i % N; el.style.cssText = `left:${xs[c] + inset}px;top:${xs[r] + inset}px;width:${s - inset * 2}px;height:${s - inset * 2}px;--s:${s}px`; });
-  G.rcl.forEach((el, r) => { el.style.cssText = `left:${L.gx + gw + f * .3}px;top:${L.gy + xs[r]}px;height:${s}px;font-size:${f}px`; [...el.children].forEach(sp => { sp.style.minWidth = (wide(+sp.textContent) ? f * 1.2 : f * .78) + 'px'; }); });
+  G.rcl.forEach((el, r) => { el.style.cssText = `left:${L.gx + vw + f * .3}px;top:${L.gy + xs[r]}px;height:${s}px;font-size:${f}px`; [...el.children].forEach(sp => { sp.style.minWidth = (wide(+sp.textContent) ? f * 1.2 : f * .78) + 'px'; }); });
   G.ccl.forEach((el, c) => { el.style.cssText = `left:${L.gx + xs[c]}px;top:${pad}px;width:${s}px;height:${chh - f * .25}px;font-size:${f}px`; [...el.children].forEach(sp => { sp.style.height = f * 1.08 + 'px'; }); });
+  Object.assign($('cc').style, { width: L.gx + gw + 'px', height: pad + chh + 'px' });
+  Object.assign($('rc').style, { width: pw + 'px', height: L.gy + gw + 'px' });
   // grid lines, heavier every five cells
   const ln = $('lines'); Object.assign(ln.style, { left: L.gx + 'px', top: L.gy + 'px', width: gw + 'px', height: gw + 'px' }); ln.setAttribute('viewBox', `0 0 ${gw} ${gw}`);
   let thin = '', thick = '';
   for (let i = 0; i <= N; i++) { const v = i === N ? gw : xs[i] - (i % 5 === 0 && i ? g5 / 2 : 0); const d = `M${v} 0V${gw}M0 ${v}H${gw}`; if (i % 5 === 0 || i === N) thick += d; else thin += d; }
   ln.innerHTML = `<path d="${thin}" stroke="${'#d9d2c6'}" stroke-width="1.2"/><path d="${thick}" stroke="#b9ad9b" stroke-width="${Math.max(1.6, g5 * .7)}"/>`;
-  $('hlr').style.cssText = `left:${L.gx - 3}px;width:${gw + cw + 6}px;height:${s}px`;
-  $('hlc').style.cssText = `top:${pad - 3}px;height:${chh + gw + 3}px;width:${s}px`;
+  $('hlr').style.cssText = `left:${L.gx - 3}px;width:${vw + cw + 6}px;height:${s}px`;
+  $('hlc').style.cssText = `top:${pad - 3}px;height:${chh + vh + 3}px;width:${s}px`;
+  $('map').classList.toggle('hidden', !zoom); $('map').classList.toggle('tool', zoom);
+  // keep the window where it was across a resize; a new board starts at the top right, where Hebrew readers look first
+  if (zoom) pan(G.ox !== undefined ? G.ox : gw - vw, G.oy || 0); else ['grid', 'lines', 'cc', 'rc'].forEach(id => { $(id).style.transform = $(id).style.clipPath = ''; });
+  if (zoom && !save.zoomTip) { save.zoomTip = true; store(); later(() => { if (G && !G.over) { P.say('גוררים את המספרים כדי לזוז בלוח'); $('map').classList.add('pulse'); } }, 1800); }
   const rv = $('reveal'); if (rv) placeReveal(rv);
   if (handAt) showHand(handAt);
 }
-addEventListener('resize', () => { fit(); });
+// settle on a cell edge (or the far edge of the board)
+const snap = (v, max) => { if (v >= max - 1) return max; let b = 0; L.xs.forEach(x => { if (x <= max && Math.abs(x - v) < Math.abs(b - v)) b = x; }); return b; };
+function pan(ox, oy, glide, free) {
+  if (!L.zoom) return; const { gw, vw, vh, gx, gy } = L;
+  ox = Math.max(0, Math.min(gw - vw, ox)); oy = Math.max(0, Math.min(gw - vh, oy));
+  if (!free) { ox = snap(ox, gw - vw); oy = snap(oy, gw - vh); }
+  const x = L.ox = Math.round(ox), y = L.oy = Math.round(oy); G.ox = x; G.oy = y;
+  $('paper').classList.toggle('glide', !!glide);
+  ['grid', 'lines'].forEach(id => { const el = $(id).style; el.transform = `translate(${-x}px,${-y}px)`; el.clipPath = `inset(${y}px ${gw - x - vw}px ${gw - y - vh}px ${x}px)`; });
+  Object.assign($('cc').style, { transform: `translateX(${-x}px)`, clipPath: `inset(0px ${gw - x - vw}px 0px ${gx + x}px)` });
+  Object.assign($('rc').style, { transform: `translateY(${-y}px)`, clipPath: `inset(${gy + y}px 0px ${gw - y - vh}px 0px)` });
+  drawMap();
+}
+// bring a cell into the window (hints, and a drag that runs past the edge)
+function reveal(r, c, glide = true) {
+  if (!L.zoom) return; let { ox, oy } = L; const x = L.xs[c], y = L.xs[r], s = L.s;
+  if (x < ox) ox = x; else if (x + s > ox + L.vw) ox = x + s - L.vw;
+  if (y < oy) oy = y; else if (y + s > oy + L.vh) oy = y + s - L.vh;
+  if (ox !== L.ox || oy !== L.oy) pan(ox, oy, glide);
+}
+const inView = (r, c) => !L.zoom || (L.xs[c] + L.s > L.ox + 1 && L.xs[c] < L.ox + L.vw - 1 && L.xs[r] + L.s > L.oy + 1 && L.xs[r] < L.oy + L.vh - 1);
+function drawMap() {
+  if (!L.zoom || !G) return; const { N } = G, k = 52 / L.gw;
+  let cells = ''; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (G.st[r][c] === 1) cells += `<rect x="${L.xs[c] * k}" y="${L.xs[r] * k}" width="${L.s * k}" height="${L.s * k}"/>`;
+  $('map').innerHTML = `<svg viewBox="-2 -2 56 56"><rect x="-1" y="-1" width="54" height="54" rx="4" fill="#fff6e6"/><g fill="#2b52c4">${cells}</g><rect x="${L.ox * k}" y="${L.oy * k}" width="${L.vw * k}" height="${L.vh * k}" rx="2" fill="#ffc93c33" stroke="#f0385b" stroke-width="2.4"/></svg>`;
+}
+// drag the clue strips (or the map) to move the window
+(function () {
+  let d = null;
+  const go = (e, kind) => { if (!L.zoom || !G || G.over) return; e.preventDefault(); P.unlock(); G.idle = Date.now(); d = { id: e.pointerId, kind, x: e.clientX, y: e.clientY, ox: L.ox, oy: L.oy, el: e.currentTarget }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } if (kind === 'map') mapTo(e, true); };
+  const mapTo = (e, glide, free) => { const b = $('map').querySelector('svg').getBoundingClientRect(), k = L.gw / (b.width * 52 / 56); pan(((e.clientX - b.left) - b.width * 2 / 56) * k - L.vw / 2, ((e.clientY - b.top) - b.height * 2 / 56) * k - L.vh / 2, glide, free); };
+  const move = e => { if (!d || e.pointerId !== d.id) return; if (d.kind === 'map') return mapTo(e, false, true); if (d.kind === 'cc') pan(d.ox - (e.clientX - d.x), L.oy, false, true); else pan(L.ox, d.oy - (e.clientY - d.y), false, true); };
+  const up = e => { if (d && e.pointerId === d.id) { d = null; $('map').classList.remove('pulse'); pan(L.ox, L.oy, true); } };
+  [['cc', 'cc'], ['rc', 'rc'], ['map', 'map']].forEach(([id, kind]) => { const el = $(id); el.addEventListener('pointerdown', e => go(e, kind)); el.addEventListener('pointermove', move); ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, up)); });
+})();
+addEventListener('resize', () => { fit(G && G.over); });
 
 // ---------- input: tap, drag along a straight line, right click for X ----------
 let stroke = null;
@@ -367,7 +424,7 @@ const cellAt = (x, y) => { const pick = v => { let k = -1; for (let i = 0; i < G
 const local = e => { const b = $('grid').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 $('grid').addEventListener('pointerdown', e => {
   if (!G || G.over || G.lock) return; e.preventDefault(); P.unlock(); G.idle = Date.now();
-  const [r, c] = cellAt(...local(e)), st = G.st[r][c], xm = G.mode === 'x' || e.button === 2;
+  const [r, c] = cellAt(...local(e)), st = G.st[r][c], xm = G.mode === 'x' || e.button === 2; if (!inView(r, c)) return;
   const act = xm ? (st === 0 ? 'x' : st === 2 ? 'clear' : 'none') : (st === 1 ? 'none' : 'fill');
   stroke = { id: e.pointerId, r0: r, c0: c, axis: null, act, last: [r, c], n: 0 };
   try { $('grid').setPointerCapture(e.pointerId); } catch (_) { /* old browsers */ }
@@ -379,6 +436,10 @@ $('grid').addEventListener('pointermove', e => {
   let tr = r, tc = c;
   if (!stroke.axis) { if (r === stroke.r0 && c === stroke.c0) return; stroke.axis = Math.abs(r - stroke.r0) > Math.abs(c - stroke.c0) ? 'c' : 'r'; }
   if (stroke.axis === 'r') tr = stroke.r0; else tc = stroke.c0;
+  if (L.zoom && !inView(tr, tc)) { // past the edge: step one cell at a time, and the window follows
+    const now = performance.now(), [lr0, lc0] = stroke.last; if (now - (stroke.edge || 0) < 140) return; stroke.edge = now;
+    tr = lr0 + Math.sign(tr - lr0); tc = lc0 + Math.sign(tc - lc0); reveal(tr, tc);
+  }
   const [lr, lc] = stroke.last; if (tr === lr && tc === lc) return;
   const dr = Math.sign(tr - lr), dc = Math.sign(tc - lc); let cr = lr, cc = lc;
   while ((cr !== tr || cc !== tc) && stroke.act !== 'none') { cr += dr; cc += dc; apply(cr, cc); }
@@ -391,7 +452,7 @@ $('grid').addEventListener('contextmenu', e => e.preventDefault());
 
 function hot(r, c) {
   const on = r >= 0 && !G.over; $('hlr').classList.toggle('on', on); $('hlc').classList.toggle('on', on);
-  if (on) { $('hlr').style.top = L.gy + L.xs[r] + 'px'; $('hlc').style.left = L.gx + L.xs[c] + 'px'; }
+  if (on) { $('hlr').style.top = L.gy + L.xs[r] - L.oy + 'px'; $('hlc').style.left = L.gx + L.xs[c] - L.ox + 'px'; }
   G.rcl.forEach((el, i) => el.classList.toggle('hot', i === r)); G.ccl.forEach((el, i) => el.classList.toggle('hot', i === c));
 }
 
@@ -403,7 +464,7 @@ function apply(r, c) {
     if (p.sol[r][c]) {
       G.st[r][c] = 1; el.className = 'c f'; G.filled++;
       P.tone(392 * Math.pow(2, PENTA[Math.min(12, stroke.n++)] / 12), .14, { type: 'sine', vol: .07 }); P.hiss(.03, 3200, .02);
-      checkLines(r, c); if (G.tut) tutStep();
+      checkLines(r, c); if (G.tut) tutStep(); if (L.zoom) drawMap();
       if (G.filled === p.total) win();
     } else mistake(r, c, el);
   } else if (stroke.act === 'x' && st === 0) {
@@ -436,7 +497,7 @@ function lineDone(kind, k, quiet) {
 }
 function sparks(kind, k) {
   const paper = $('paper'), cols = ['#ffc93c', '#2bb3a3', '#f0385b', '#2b52c4'];
-  const box = kind === 'r' ? G.rcl[k] : G.ccl[k], x0 = parseFloat(box.style.left) + box.offsetWidth / 2, y0 = parseFloat(box.style.top) + box.offsetHeight / 2;
+  const box = kind === 'r' ? G.rcl[k] : G.ccl[k], x0 = parseFloat(box.style.left) + box.offsetWidth / 2 - (kind === 'c' ? L.ox : 0), y0 = parseFloat(box.style.top) + box.offsetHeight / 2 - (kind === 'r' ? L.oy : 0);
   for (let i = 0; i < 7; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.cssText = `left:${x0}px;top:${y0}px;background:${cols[i % 4]}`; paper.appendChild(s);
     const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 30; s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => s.remove(); }
 }
@@ -461,7 +522,7 @@ $('hint').onclick = () => {
   const [r, c, k] = cand[Math.random() * cand.length | 0];
   G.hints--; G.used++; paintStatus(); P.say('הנה רמז'); P.tone(880, .3, { type: 'sine', to: 1320, vol: .07 });
   const clue = k === 'r' ? G.rcl[r] : G.ccl[c]; clue.classList.remove('ping'); void clue.offsetWidth; clue.classList.add('ping');
-  stroke = { act: 'fill', n: 4 }; apply(r, c); stroke = null;
+  reveal(r, c); stroke = { act: 'fill', n: 4 }; apply(r, c); stroke = null;
   const el = G.cells[r * N + c]; el.classList.add('hintme'); later(() => el.classList.remove('hintme'), 1200);
 };
 function idleNudge() { if (G.N <= 8 && !G.tut && G.hints && Date.now() - G.idle > 14000) { G.idle = Date.now(); const h = $('hint'); h.classList.remove('nudge'); void h.offsetWidth; h.classList.add('nudge'); } }
@@ -509,6 +570,7 @@ function win() {
   const { p, N } = G; G.over = true; G.lock = true; stroke = null; clearInterval(tick); P.stopMusic(); hideHand(); hot(-1, -1);
   const secs = Math.max(1, Math.round(G.t)), s = stars();
   const paper = $('paper');
+  if (L.zoom) { fit(true); paper.animate([{ transform: 'scale(1.18)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); }
   G.cells.forEach((el, i) => { const r = i / N | 0, c = i % N; if (p.sol[r][c]) { el.style.setProperty('--pc', COL[p.rows[r][c]]); el.style.setProperty('--d', ((r + c) * 32) + 'ms'); } });
   paper.classList.add('win');
   for (let i = 0; i < 2 * N - 1; i += 2) P.tone(523 * Math.pow(2, PENTA[Math.min(12, i / 2 | 0)] / 12), .16, { type: 'sine', at: i * .032, vol: .06 });

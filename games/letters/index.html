@@ -19,7 +19,7 @@
   .ico { fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 
   /* ---------- menu ---------- */
-  #menu { justify-content:safe center; gap:clamp(8px,2.4vh,26px); overflow-y:auto; touch-action:pan-y; }
+  #menu { justify-content:safe center; gap:clamp(8px,2.4vh,26px); overflow-y:auto; overflow-x:hidden; touch-action:pan-y; }
   #menu .mute { position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(14px,env(safe-area-inset-left)); }
   .doodles { position:fixed; inset:0; pointer-events:none; z-index:-1; }
   .doodles svg { position:absolute; opacity:.22; }
@@ -82,6 +82,16 @@
   .bstars { display:flex; } .bstars svg { width:30px; height:30px; } .bstars .off { opacity:.2; }
   .bstars svg:not(.off) { animation:pop .5s calc(var(--i)*.2s) cubic-bezier(.2,.9,.3,1.6) backwards; }
   #timer { min-width:118px; justify-content:center; }
+  /* easy mode: tap and the chalk writes by itself */
+  .easy { height:52px; flex:none; display:flex; align-items:center; gap:4px; padding:0 14px 0 10px; border-radius:18px; background:var(--chalk); color:var(--ink); font-weight:600; font-size:20px; box-shadow:0 4px 0 #0f221d; transition:transform .15s cubic-bezier(.3,1.6,.5,1), background .2s; }
+  .easy svg { width:30px; height:30px; flex:none; }
+  .easy.on { background:var(--sun); box-shadow:0 4px 0 var(--sun-d); }
+  .easy.on .tick { display:block; }
+  .easy .tick { display:none; }
+  .easy:active { transform:translateY(3px); box-shadow:0 1px 0 #0f221d; }
+  .easy.offer { animation:offer 1s ease-in-out infinite; }
+  @keyframes offer { 0%,100% { transform:scale(1); box-shadow:0 4px 0 #0f221d, 0 0 0 0 #ffc93caa; } 50% { transform:scale(1.12) rotate(-3deg); box-shadow:0 4px 0 #0f221d, 0 0 0 12px #ffc93c00; } }
+  @media (max-width:359px) { .easy { padding:0 10px 0 6px; font-size:18px; } }
   #timer.rec { background:var(--sun); }
   #board { position:relative; min-height:0; min-width:0; touch-action:none; border-radius:22px; }
   #board > svg, #board > canvas { position:absolute; inset:0; width:100%; height:100%; }
@@ -162,7 +172,7 @@
   }
 
   /* ---------- end ---------- */
-  #end { justify-content:center; gap:clamp(8px,2.2vh,20px); background:#10231eec; color:var(--chalk); z-index:5; text-align:center; overflow-y:auto; touch-action:pan-y; }
+  #end { justify-content:safe center; gap:clamp(8px,2.2vh,20px); background:#10231eec; color:var(--chalk); z-index:5; text-align:center; overflow-y:auto; overflow-x:hidden; touch-action:pan-y; }
   #end h2 { font-size:min(clamp(64px,15vh,124px),19vw); color:var(--sun); }
   #party { display:flex; justify-content:center; align-items:flex-end; }
   #party svg { height:clamp(90px,22vh,200px); margin:0 -12px; animation:jump .55s calc(var(--i)*.14s) ease-in-out infinite alternate; }
@@ -192,7 +202,7 @@
 </div>
 
 <div id="trace" class="screen hidden">
-  <div class="bar"><button class="round" id="tBack" aria-label="חזרה"><svg viewBox="0 0 24 24" class="ico" stroke-width="3"><path d="M9 5l7 7-7 7"/></svg></button><div class="mid" id="tMid"></div><button class="round mute"></button></div>
+  <div class="bar"><button class="round" id="tBack" aria-label="חזרה"><svg viewBox="0 0 24 24" class="ico" stroke-width="3"><path d="M9 5l7 7-7 7"/></svg></button><div class="mid" id="tMid"></div><button class="easy" id="easy" aria-pressed="false" aria-label="מצב קל: נוגעים והגיר כותב"><svg viewBox="0 0 24 24" class="ico" stroke-width="2.2"><path d="M9.5 12.5V5a1.6 1.6 0 0 1 3.2 0v6"/><path d="M12.7 10.6a1.6 1.6 0 0 1 3.2 0v1.2"/><path d="M15.9 11.4a1.6 1.6 0 0 1 3.2 0v3.4a6.4 6.4 0 0 1-6.4 6.4h-.9a5.6 5.6 0 0 1-4.7-2.6l-2.3-3.6a1.6 1.6 0 0 1 2.6-1.9l1.8 2.1"/><path d="M5.6 4.2a5.2 5.2 0 0 1 3-2.2M16.6 4.2a5.2 5.2 0 0 0-3-2.2" stroke-width="1.8"/></svg><span>קל</span></button><button class="round mute"></button></div>
   <div id="board"><svg id="guide"></svg><canvas id="ink"></canvas><svg id="mark"></svg><svg id="alive"></svg><div id="sticker" class="hidden"></div><div id="cd"></div></div>
   <div class="tray" id="tray"></div>
 </div>
@@ -286,7 +296,7 @@ const TEACH = [...'ויזדרהחתבנגכפקלמסטעצאש'];
 const line = ch => L[ch].fin ? `${L[ch].n}, בְּסוֹף הַמִּלָּה ${L[ch].w}` : `${L[ch].n} שֶׁל ${L[ch].w}`;
 // the word in plain letters, with the letter we learn picked out
 const wordHTML = ch => { const w = L[ch].d; return L[ch].fin ? `${w.slice(0, -1)}<u>${w.slice(-1)}</u>` : `<u>${w[0]}</u>${w.slice(1)}`; };
-const SAY = { start: 'מתחילים מהנקודה האדומה', slow: 'לאט לאט, על הקו', which: 'באיזו אות זה מתחיל?', full: 'האלבום מלא! יש אותיות חדשות', rec: 'שיא חדש!', go: 'מוכנים? צאו!', praise: ['יופי!', 'מצוין!', 'כל הכבוד!'] };
+const SAY = { start: 'מתחילים מהנקודה האדומה', slow: 'לאט לאט, על הקו', which: 'באיזו אות זה מתחיל?', full: 'האלבום מלא! יש אותיות חדשות', rec: 'שיא חדש!', go: 'מוכנים? צאו!', praise: ['יופי!', 'מצוין!', 'כל הכבוד!'], easy: 'נוגעים באות, והגיר כותב', offer: 'קשה? לוחצים על היד, והגיר יעזור' };
 
 /* ---- geometry: sample every stroke once ---- */
 const meas = document.createElementNS(NS, 'svg'); meas.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden'); document.body.appendChild(meas);
@@ -298,7 +308,8 @@ function geo(ch) {
     const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); meas.appendChild(p);
     const len = p.getTotalLength(), n = Math.max(2, Math.ceil(len / 1.5)), pts = [];
     for (let i = 0; i <= n; i++) { const q = p.getPointAtLength(len * i / n); pts.push({ x: q.x, y: q.y }); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
-    p.remove(); return { d, len, pts };
+    p.remove();
+    return { d, len, pts };
   });
   const bx = { x0, y0, x1, y1 };
   const vb = { x: Math.min(x0 - 14, -2), y: Math.min(y0 - 14, -2) }; vb.w = Math.max(x1 + 14, 102) - vb.x; vb.h = Math.max(y1 + 14, 102) - vb.y;
@@ -382,6 +393,7 @@ $('aBack').onclick = () => { P.sfx.tap(); menu(); };
 /* ================= tracing engine ================= */
 const CHALKS = ['#fff6e6', '#ffc93c', '#ff8fb8', '#8fe8d6'];
 let chalk = P.store.get('pinky_letters_chalk', 1);
+let easy = !!P.store.get('pinky_letters_easy', false), easyTold = false;
 const TOL = 11, TOL_OFF = 20, OFF_BUDGET = 14, START_R = 16, AHEAD = 6;
 const board = $('board'), cv = $('ink'), cx = cv.getContext('2d');
 const scratch = P.loop('bandpass', 1500, .6);
@@ -392,15 +404,15 @@ function grainPattern() { // chalk texture: punch tiny holes in the line
   return cx.createPattern(c, 'repeat');
 }
 const tr = {
-  T: null, fit: null, comet: null, idle: 0,
+  T: null, fit: null, comet: null, idle: 0, auto: 0,
   start(ch, mode) {
-    const g = geo(ch);
+    const g = geo(ch); cancelAnimationFrame(this.auto); this.auto = 0; $('easy').classList.remove('offer');
     this.T = { ch, g, mode, k: 0, prog: 0, segs: g.s.map(() => []), active: false, carry: false, pid: null, last: null, off: 0, slips: 0, misses: 0, tick: 0, done: false, t0: 0 };
     $('alive').classList.remove('on'); $('alive').innerHTML = ''; cv.classList.remove('gone'); $('sticker').className = 'hidden';
     this.layout(); this.guide(); this.draw(); this.dots();
     if (mode === 'learn') { setTimeout(() => this.T && this.T.ch === ch && this.cometGo(), 700); }
   },
-  stop() { this.T = null; cancelAnimationFrame(this.comet); this.comet = null; scratch.set(0); clearTimeout(this.idle); },
+  stop() { this.T = null; cancelAnimationFrame(this.auto); this.auto = 0; cancelAnimationFrame(this.comet); this.comet = null; scratch.set(0); clearTimeout(this.idle); },
   layout() {
     const T = this.T; if (!T) return; const r = board.getBoundingClientRect(), dpr = Math.min(2.5, devicePixelRatio || 1), vb = T.g.vb;
     const s = Math.min(r.width / vb.w, r.height / vb.h), ox = (r.width - vb.w * s) / 2 - vb.x * s, oy = (r.height - vb.h * s) / 2 - vb.y * s;
@@ -415,7 +427,8 @@ const tr = {
     const strokes = g.s.map((s, i) => i < T.k ? '' : `<path d="${s.d}" stroke="#fff6e6" stroke-width="${i === T.k ? 3.8 : 3}" stroke-dasharray="0 6.5" opacity="${i === T.k ? .95 : .35}"/>`).join('');
     $('guide').innerHTML = `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#ffffff" stroke-opacity=".08" stroke-width="16">${g.s.map(s => `<path d="${s.d}"/>`).join('')}</g>${strokes}</g>`;
     $('mark').innerHTML = `<path class="arrow" d="M-4 -6 L3 0 L-4 6" fill="none" stroke="#ffc93c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<g class="dot"><circle r="10" fill="#ffc93c" opacity=".35"/><circle class="ring" r="7"/><circle r="6.4" fill="#f0385b" stroke="#fff6e6" stroke-width="2.2"/><circle r="1.9" cx="-1.8" cy="-1.8" fill="#fff" opacity=".8"/></g><circle class="comet" r="3.4" fill="#fff6e6" opacity="0"/>`;
+      `<g class="dot"><circle r="10" fill="#ffc93c" opacity=".35"/><circle class="ring" r="7"/><circle r="6.4" fill="#f0385b" stroke="#fff6e6" stroke-width="2.2"/><circle r="1.9" cx="-1.8" cy="-1.8" fill="#fff" opacity=".8"/></g><circle class="comet" r="3.4" fill="#fff6e6" opacity="0"/>` +
+      `<g class="pen" opacity="0"><g transform="rotate(-28)"><rect x="-4" y="-30" width="8" height="30" rx="3" fill="${CHALKS[chalk]}" stroke="#0f221d" stroke-opacity=".35" stroke-width="1"/><rect x="-4" y="-30" width="8" height="9" rx="3" fill="#0f221d" opacity=".18"/><rect x="-2.6" y="-27" width="2" height="22" rx="1" fill="#fff" opacity=".45"/></g></g>`;
     this.marker();
   },
   marker() {
@@ -452,8 +465,12 @@ const tr = {
   down(e) {
     const T = this.T; if (!T || T.done || T.k >= T.g.s.length || (T.pid !== null && T.pid !== e.pointerId)) return;
     if (T.mode === 'speed' && !T.t0) return;
-    const p = this.toL(e), S = T.g.s[T.k], P0 = S.pts[T.prog];
-    if (Math.hypot(p.x - P0.x, p.y - P0.y) <= START_R) {
+    if (easy && T.mode === 'learn') { if (!this.auto) this.autoStroke(); return; }
+    const p = this.toL(e), S = T.g.s[T.k];
+    // the dot, or any bit of this stroke already drawn (a child who goes back to the very start is right too)
+    let j = -1, bd = START_R; for (let i = T.prog; i >= 0; i--) { const d = Math.hypot(p.x - S.pts[i].x, p.y - S.pts[i].y); if (d <= bd) { bd = d; j = i; } if (i < T.prog - 14) break; }
+    if (j >= 0) {
+      if (j < T.prog) { T.prog = j; T.tick = Math.floor(j / (S.pts.length - 1) * 7); }
       T.active = true; T.carry = false; T.pid = e.pointerId; T.last = p; T.off = 0; T.cur = [p]; T.seg0 = T.prog; T.travel = 0; T.back = 0; T.pq = p; T.segs[T.k].push(T.cur);
       try { board.setPointerCapture(e.pointerId); } catch (_) { /* fine */ }
       P.tone(520, .06, { type: 'sine', vol: .06 }); clearTimeout(this.idle); this.marker(); this.draw();
@@ -461,7 +478,7 @@ const tr = {
       T.misses++; const d = $('mark').querySelector('.dot'); d.classList.remove('no'); void d.getBBox(); d.classList.add('no');
       P.tone(330, .12, { type: 'sine', to: 280, vol: .07 });
       if (T.mode === 'learn' && (T.misses === 2 || T.misses % 5 === 0)) P.say(SAY.start);
-      this.cometGo();
+      this.cometGo(); this.offer();
     }
   },
   move(e) {
@@ -488,15 +505,22 @@ const tr = {
     // and it has to move forward along the line, not back and forth
     const ta = pts[Math.max(0, T.prog - 2)], tb = pts[Math.min(pts.length - 1, T.prog + 3)], tl = Math.hypot(tb.x - ta.x, tb.y - ta.y) || 1;
     const along = ((q.x - T.pq.x) * (tb.x - ta.x) + (q.y - T.pq.y) * (tb.y - ta.y)) / tl; T.pq = q;
-    T.back = along < 0 ? T.back - along : Math.max(0, T.back - along * .5); if (T.back > 8) return this.slip();
+    T.back = along < 0 ? T.back - along : Math.max(0, T.back - along * .5); if (T.back > (S.len >= 100 ? 10 : 8)) return this.slip();
     if (dmin <= TOL) {
       T.off = Math.max(0, T.off - len * .5); T.cur.push(q);
       if (far > T.prog) { T.prog = far; const tk = Math.floor(T.prog / (pts.length - 1) * 7); if (tk > T.tick) { T.tick = tk; P.tone(523 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][tk] / 12), .1, { type: 'sine', vol: .05 }); } }
-      if (T.prog >= pts.length - 3) this.strokeDone();
+      // a short stroke ends when the finger lifts at the end: a scribble that runs on past it is not a trace
+      if (T.prog >= pts.length - 3 && S.len >= 100) { if (this.cutCorner()) return this.slip(); this.strokeDone(); }
     } else {
-      T.off += len;
-      if (dmin <= TOL_OFF && T.off <= OFF_BUDGET) T.cur.push(q); else this.slip();
+      // short strokes (ו, י, ז) are over in a moment, so they get less room to wander off and cut the corner
+      const sh = S.len < 100; T.off += len;
+      if (dmin <= (sh ? 15 : TOL_OFF) && T.off <= (sh ? 8 : OFF_BUDGET)) T.cur.push(q); else this.slip();
     }
+  },
+  // a short stroke counts only if the pen really went the whole way round, not a shortcut across it
+  cutCorner() {
+    const T = this.T, S = T.g.s[T.k]; if (S.len >= 100) return false;
+    return T.travel < (T.prog - T.seg0) * S.len / (S.pts.length - 1) * .88;
   },
   slip() { // went off the line: keep the good part, wiggle the dot, try again from there
     const T = this.T, pts = T.g.s[T.k].pts; T.active = false; T.pid = null; scratch.set(0);
@@ -505,12 +529,37 @@ const tr = {
     while (T.cur.length && !near(T.cur[T.cur.length - 1])) T.cur.pop();
     T.slips++; P.tone(300, .16, { type: 'sine', to: 220, vol: .08 }); P.buzz(15);
     if (T.mode === 'learn' && (T.slips === 1 || T.slips % 4 === 0)) P.say(SAY.slow);
-    const d = $('mark').querySelector('.dot'); this.marker(); this.draw(); d.classList.remove('no'); void d.getBBox(); d.classList.add('no'); this.later();
+    const d = $('mark').querySelector('.dot'); this.marker(); this.draw(); d.classList.remove('no'); void d.getBBox(); d.classList.add('no'); this.later(); this.offer();
+  },
+  // three slips on one letter: the easy button lights up and asks to be pressed
+  offer() {
+    const T = this.T; if (easy || !T || T.mode !== 'learn' || T.offered || T.slips + T.misses < 3) return;
+    T.offered = true; $('easy').classList.add('offer'); setTimeout(() => { if (this.T === T && !easy) P.say(SAY.offer); }, 500);
+  },
+  // easy mode: one tap, and the chalk writes the next stroke by itself
+  autoStroke() {
+    const T = this.T; if (!T || T.done || T.k >= T.g.s.length) return; T.used = true; clearTimeout(this.idle); cancelAnimationFrame(this.comet);
+    const k = T.k, pts = T.g.s[k].pts, from = T.prog, n = pts.length - 1 - from, dur = Math.min(1500, Math.max(650, n * 20)), t0 = performance.now();
+    const pen = $('mark').querySelector('.pen'), comet = $('mark').querySelector('.comet'); comet && comet.setAttribute('opacity', 0);
+    T.cur = [pts[from]]; T.segs[k].push(T.cur); T.active = true; T.carry = false; this.marker();
+    P.tone(520, .06, { type: 'sine', vol: .06 });
+    const f = now => {
+      if (this.T !== T) { scratch.set(0); return; }
+      const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, i = from + Math.round(n * e);
+      while (T.prog < i) { T.prog++; T.cur.push(pts[T.prog]); }
+      const tk = Math.floor(T.prog / (pts.length - 1) * 7); if (tk > T.tick) { T.tick = tk; P.tone(523 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, tk)] / 12), .1, { type: 'sine', vol: .05 }); }
+      const p = pts[T.prog]; if (pen) { pen.setAttribute('transform', `translate(${p.x} ${p.y})`); pen.setAttribute('opacity', u < 1 ? 1 : 0); }
+      scratch.set(u < 1 ? .035 : 0, 1500); this.draw();
+      if (u < 1) { this.auto = requestAnimationFrame(f); return; }
+      this.auto = 0; T.active = false; this.strokeDone(true);
+    };
+    this.auto = requestAnimationFrame(f);
   },
   up(e) {
     const T = this.T; if (!T || e.pointerId !== T.pid) return; scratch.set(0);
     const was = T.active && !T.carry; T.active = false; T.carry = false; T.pid = null;
-    if (was && T.k < T.g.s.length && T.prog >= (T.g.s[T.k].pts.length - 1) * .9) this.strokeDone(true);
+    const S = T.k < T.g.s.length && T.g.s[T.k], n = S && S.pts.length - 1; // lifting a hair before the end is fine
+    if (was && S && (T.prog >= n * .9 || (n - T.prog) * S.len / n <= 6)) { if (this.cutCorner()) { T.active = true; T.pid = e.pointerId; return this.slip(); } this.strokeDone(true); }
     this.marker(); if (!T.done) this.later();
   },
   strokeDone(lifted) {
@@ -560,15 +609,23 @@ $('tray').addEventListener('click', e => {
 });
 $('tBack').onclick = () => { P.sfx.tap(); tr.stop(); run = null; mode === 'speed' ? menu() : album(); };
 
+function paintEasy() { const b = $('easy'); b.classList.toggle('on', easy); b.setAttribute('aria-pressed', easy); }
+$('easy').onclick = () => {
+  easy = !easy; P.store.set('pinky_letters_easy', easy); P.sfx.tap(); paintEasy(); $('easy').classList.remove('offer');
+  const T = tr.T; if (!T || T.done || T.mode !== 'learn') return;
+  if (easy) { easyTold = true; P.say(SAY.easy); if (T.active && !tr.auto) { T.active = false; T.pid = null; scratch.set(0); } tr.marker(); tr.later(); } else tr.marker();
+};
+
 /* ---- learn mode ---- */
 let cur = 'ו', mode = 'learn';
 function learn(ch) {
-  mode = 'learn'; cur = ch; show('trace'); trayChalks(); $('tray').classList.remove('hidden');
+  mode = 'learn'; cur = ch; show('trace'); trayChalks(); $('tray').classList.remove('hidden'); $('easy').classList.remove('hidden'); paintEasy();
+  if (easy && !easyTold) { easyTold = true; setTimeout(() => { if (tr.T && tr.T.ch === ch && easy && !tr.T.used) P.say(SAY.easy); }, 1500); }
   P.music([0, null, 4, null, 7, null, 4, null, 5, null, 9, null, 7, null, null, null], { root: 262, beat: 340, vol: .011 });
   requestAnimationFrame(() => { tr.start(ch, 'learn'); setTimeout(() => P.say(L[ch].n), 250); });
 }
 function learnDone(T) {
-  const st = T.slips === 0 && T.misses <= 2 ? 3 : T.slips <= 2 ? 2 : 1, ch = T.ch, before = finOpen();
+  const st = T.used ? 2 : T.slips === 0 && T.misses <= 2 ? 3 : T.slips <= 2 ? 2 : 1, ch = T.ch, before = finOpen();
   save.stars[ch] = Math.max(save.stars[ch] || 0, st); keep(); if (!before && finOpen()) flashFull = true;
   setTimeout(() => {
     if (tr.T !== T) return; tr.alive(); P.sfx.win(); P.confetti(40);
@@ -586,7 +643,7 @@ function learnDone(T) {
 let run = null;
 const fmt = ms => (ms / 1000).toFixed(1);
 function speed() {
-  mode = 'speed'; show('trace'); $('tray').classList.add('hidden');
+  mode = 'speed'; show('trace'); $('tray').classList.add('hidden'); $('easy').classList.add('hidden');
   const pool = mix(AB).slice(0, 5); run = { pool, i: 0, times: [], recs: [], paused: 0, hidAt: 0 };
   P.music([0, 4, 7, 12, 7, 4, 0, null, 2, 5, 9, 14, 9, 5, 2, null], { root: 294, beat: 190, vol: .012 });
   speedLetter(true);
@@ -681,6 +738,7 @@ $('again').onclick = () => { P.sfx.tap(); $('end').classList.add('hidden'); agai
 $('home').onclick = () => { P.sfx.tap(); menu(); };
 
 document.querySelectorAll('.mute').forEach(P.muteButton);
+if (/[?&]test\b/.test(location.search)) window.PinkyTest = { tr, learn, geo, L, save };
 menu();
 })();
 </script>

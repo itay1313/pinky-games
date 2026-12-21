@@ -28,11 +28,12 @@
   .help svg { width:44px; height:40px; flex:none; }
   .help[aria-pressed="false"] { color:#4a1030b3; } .help[aria-pressed="true"] { background:var(--cream); box-shadow:0 4px 0 #4a103033; }
   .go { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
-  .lvls { display:flex; gap:14px; width:100%; max-width:720px; }
+  .lvls { display:flex; gap:14px; width:100%; max-width:880px; }
   .lv { flex:1; background:var(--cream); border-radius:28px; padding:10px 8px 14px; display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:0 8px 0 #2c6f9440; transition:transform .2s cubic-bezier(.3,1.6,.5,1); }
   .lv:hover { transform:translateY(-6px); } .lv:active { transform:scale(.95); }
   .lv svg.face { width:min(100%,170px); } .lv b { font-size:26px; font-weight:600; } .lv small { font-size:17px; min-height:26px; display:flex; align-items:center; gap:4px; } .lv small svg { width:24px; height:24px; }
   #levels h2 { color:var(--ink); }
+  .lv.lock { background:#d9eef8; box-shadow:0 8px 0 #2c6f9426; } .lv.lock small { color:#2c6f94; font-weight:600; }
   #paused { background:#163f5ccc; color:var(--cream); z-index:6; } #paused h2 { color:var(--sun); }
   #end { background:#163f5ce0; color:var(--cream); z-index:5; } #end h2 { font-size:min(clamp(66px,14vh,120px),19vw); color:var(--sun); }
   #end p { font-family:'Karantina'; font-weight:700; font-size:min(clamp(44px,8vh,72px),14vw); line-height:.9; direction:ltr; }
@@ -41,7 +42,7 @@
   #winner svg { height:clamp(150px,32vh,280px); } #winner svg.lo { height:clamp(96px,20vh,170px); margin-inline-start:-18px; animation:clap .5s ease-in-out infinite alternate; }
   #winner svg.hi { animation:yay .6s ease-in-out infinite alternate; transform-origin:50% 100%; }
   @keyframes yay { to { transform:translateY(-16px) rotate(3deg); } } @keyframes clap { to { transform:translateY(-6px) rotate(-3deg); } }
-  @media (max-width:560px) { .lvls { flex-direction:column; gap:10px; max-width:340px; } .lv { flex-direction:row; padding:6px 16px 6px 8px; gap:12px; } .lv svg.face { width:84px; } .lv small { margin-inline-start:auto; } }
+  @media (max-width:560px) { .lvls { flex-direction:column; gap:10px; max-width:340px; } .lv { flex-direction:row; padding:4px 16px 4px 8px; gap:12px; } .lv svg.face { width:min(84px,10.5vh); } .lv small { margin-inline-start:auto; } }
   @media (max-height:560px) { h1 { display:none; } .pet svg { height:30vh; } .lv svg.face { width:min(100%,120px); } #levels h2 { font-size:56px; } }
   @media (max-height:420px) { .help { min-height:48px; font-size:16px; } .seat { padding:8px; gap:6px; } #winner svg { height:34vh; } #winner svg.lo { height:22vh; } #end h2 { font-size:64px; } }
   @media (max-width:340px) { .help { font-size:15px; padding:6px 10px 6px 6px; } .seats { gap:10px; } }
@@ -76,19 +77,25 @@
 'use strict';
 const $ = id => document.getElementById(id), A = Animals, P = Pinky, KEY = 'pinky_hockey', KINDS = Object.keys(A.KINDS);
 const save = Object.assign({ pets: ['bunny', 'panda'], help: [false, false], wins: [0, 0, 0] }, P.store.get(KEY, {}));
+if (!Array.isArray(save.wins)) save.wins = [0, 0, 0]; while (save.wins.length < 4) save.wins.push(0);
 const COL = [{ c: '#f0385b', d: '#b91c42', l: '#ffb3c2' }, { c: '#2bb3a3', d: '#1c8577', l: '#9fe0d2' }];
 // rink in logical units: 560 wide, L long (grows with the screen's shape). Player 0 at the bottom (L), player 1 at the top (0).
 const WL = 560, CR = 84, BW = 22, POCKET = 44, PR = 26, MR = [46, 64], GW = [214, 150], WIN = 5, MAXV = 1800, E_M = .92, E_W = .86;
 const LEVELS = [
-  { name: 'קל', sp: 190, re: .6, err: 70, home: 150, push: .35, face: { mood: 'happy' } },
+  { name: 'קל', sp: 240, re: .5, err: 64, home: 150, push: .4, face: { mood: 'happy' } },
   { name: 'בינוני', sp: 560, re: .16, err: 26, home: 118, push: .75, face: {} },
-  { name: 'קשה', sp: 1250, re: .05, err: 8, home: 104, push: 1, face: { glasses: 'shades' } },
+  { name: 'קשה', sp: 640, re: .12, err: 22, home: 112, push: 1, face: { glasses: 'shades' } },
+  { name: 'אלופים', sp: 1250, re: .05, err: 8, home: 104, push: 1, predict: true, face: { glasses: 'shades', hat: 'crown' } },
 ];
+const open = i => i < 3 || save.wins[2] > 0;
+// keeps every match close: a computer that is far ahead eases off a little, one that is far behind tightens up
+function grip() { if (!solo || !pl.length) return 1; const d = pl[1].score - pl[0].score; return d >= 2 ? .78 : d === 1 ? .92 : d <= -2 && lvl > 0 ? 1.1 : 1; }
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
 
 const cv = $('c'), g = cv.getContext('2d'), bgc = document.createElement('canvas'), bg = bgc.getContext('2d');
 let W, H, dpr, L = 960, S = 1, CX = 0, CY = 0, rot = 0, portrait = true;
-let st = 'menu', solo = false, lvl = 0, pl = [], puck = null, t = 0, count = 0, gt = 0, cheer = null, bits = [], lastSnd = 0, ai = { cool: 0, tx: WL / 2, ty: 120 }, watch = null, winner = -1, sayT = 0;
+let shake = 0, freeze = 0, unlocked = false, st = 'menu', solo = false, lvl = 0, pl = [], puck = null, t = 0, count = 0, gt = 0, cheer = null, bits = [], lastSnd = 0, ai = { cool: 0, tx: WL / 2, ty: 120 }, watch = null, winner = -1, sayT = 0;
 const flakes = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: R(1.2, 3.2), v: R(10, 26), w: R(0, 6) }));
 
 // ---------- pictures ----------
@@ -179,9 +186,9 @@ function clampM(p, x, y) {
   return [x, y];
 }
 function aiThink() {
-  const c = LEVELS[lvl], p = pl[1], gx = WL / 2, my = puck.y < L / 2 + 4, gw = goalW(1);
+  const c = LEVELS[lvl], q = grip(), err = c.err / q, p = pl[1], gx = WL / 2, my = puck.y < L / 2 + 4, gw = goalW(1);
   if (my && !(lvl === 0 && hyp(puck.vx, puck.vy) > 650)) {
-    const ax = gx + R(-1, 1) * (c.err * 2 + 40), ay = L + 60; let dx = ax - puck.x, dy = ay - puck.y; const d = hyp(dx, dy); dx /= d; dy /= d;
+    const ax = gx + R(-1, 1) * (err * 2 + 40), ay = L + 60; let dx = ax - puck.x, dy = ay - puck.y; const d = hyp(dx, dy); dx /= d; dy /= d;
     const reach = p.r + PR + 10, bx = puck.x - dx * reach, by = puck.y - dy * reach;
     if (by < p.r + 4) return [puck.x, puck.y]; // pinned against our wall: just push it out
     if (p.y < puck.y - 6 && hyp(p.x - bx, p.y - by) < 70) return [puck.x + dx * 160 * c.push, puck.y + dy * 160 * c.push];
@@ -189,13 +196,13 @@ function aiThink() {
     return [bx, by];
   }
   let px = puck.x;
-  if (lvl === 2 && puck.vy < -40) { const tt = (c.home - puck.y) / puck.vy, span = WL - 2 * PR; let x = puck.x - PR + puck.vx * tt; x = ((x % (2 * span)) + 2 * span) % (2 * span); px = PR + (x > span ? 2 * span - x : x); }
-  return [gx + clamp(px - gx, -gw / 2, gw / 2) * (lvl ? .85 : .5) + R(-1, 1) * c.err, c.home + (lvl === 0 ? Math.sin(t * 1.3) * 30 : 0)];
+  if (c.predict && q > .8 && puck.vy < -40) { const tt = (c.home - puck.y) / puck.vy, span = WL - 2 * PR; let x = puck.x - PR + puck.vx * tt; x = ((x % (2 * span)) + 2 * span) % (2 * span); px = PR + (x > span ? 2 * span - x : x); }
+  return [gx + clamp(px - gx, -gw / 2, gw / 2) * (lvl ? .85 : .5) + R(-1, 1) * err, c.home + (lvl === 0 ? Math.sin(t * 1.3) * 30 : 0)];
 }
 function moveMallets(dt) {
-  if (solo) { const c = LEVELS[lvl]; ai.cool -= dt; if (ai.cool <= 0 && st !== 'count') { ai.cool = c.re; [ai.tx, ai.ty] = aiThink(); } pl[1].tx = ai.tx; pl[1].ty = ai.ty; }
+  if (solo) { const c = LEVELS[lvl]; ai.cool -= dt; if (ai.cool <= 0 && st !== 'count') { ai.cool = c.re / grip(); [ai.tx, ai.ty] = aiThink(); } pl[1].tx = ai.tx; pl[1].ty = ai.ty; }
   pl.forEach(p => {
-    const [tx, ty] = clampM(p, p.tx, p.ty), sp = (solo && p.i === 1 ? LEVELS[lvl].sp : 7000) * dt;
+    const [tx, ty] = clampM(p, p.tx, p.ty), sp = (solo && p.i === 1 ? LEVELS[lvl].sp * grip() : 7000) * dt;
     let dx = tx - p.x, dy = ty - p.y; const d = hyp(dx, dy); if (d > sp) { dx *= sp / d; dy *= sp / d; }
     p.ox = p.x; p.oy = p.y; p.nx = p.x + dx; p.ny = p.y + dy;
     const vx = dx / dt, vy = dy / dt, v = hyp(vx, vy), k = v > 2600 ? 2600 / v : 1; p.vx = vx * k; p.vy = vy * k;
@@ -225,7 +232,8 @@ function hit(p) {
   puck.x = p.x + nx * min; puck.y = p.y + ny * min;
   const vn = (puck.vx - p.vx) * nx + (puck.vy - p.vy) * ny; if (vn >= 0) return;
   puck.vx -= (1 + E_M) * vn * nx; puck.vy -= (1 + E_M) * vn * ny; cap();
-  const imp = -vn; if (imp > 120) { puck.sq = Math.min(1, imp / 1400); puck.ang = Math.atan2(ny, nx); p.sq = Math.min(1, imp / 1600); }
+  const imp = -vn; if (imp > 1150 && freeze <= 0) { freeze = .05; shake = Math.max(shake, .18); }
+  if (imp > 120) { puck.sq = Math.min(1, imp / 1400); puck.ang = Math.atan2(ny, nx); p.sq = Math.min(1, imp / 1600); }
   if (imp > 60 && t - lastSnd > .05) { lastSnd = t; const q = Math.min(1, imp / 1500); P.tone(300 + q * 420, .09, { type: 'sine', to: 180 + q * 300, vol: .07 + q * .1 }); P.hiss(.05, 3200, .02 + q * .04); if (q > .55) P.buzz(8); }
   if (imp > 500) sparkle(puck.x - nx * PR, puck.y - ny * PR, ['#fff', '#bfe6f5', COL[p.i].l], Math.min(14, imp / 90 | 0));
 }
@@ -250,7 +258,7 @@ function sparkle(x, y, c, n, sp = 1) { for (let i = 0; i < n; i++) { const a = R
 function goal(i) {
   const p = pl[i], o = pl[1 - i], fast = hyp(puck.vx, puck.vy) > 1250; p.score++; puck.gone = true; puck.vx = puck.vy = 0;
   const gy = i ? L : 0; sparkle(WL / 2, gy, ['#ffc93c', '#fff', COL[i].c], 34, 1.4);
-  p.cheer = 2.2; o.shrug = 1.8; cheer = { i, t: 0 }; P.buzz(30);
+  p.cheer = 2.2; o.shrug = 1.8; cheer = { i, t: 0 }; P.buzz(30); shake = fast ? .5 : .35;
   [0, 4, 7, 12].forEach((n, k) => P.tone(523 * Math.pow(2, n / 12), .22, { type: 'sine', at: k * .07, vol: .12 }));
   if (p.score >= WIN) { st = 'won'; gt = 2.8; winner = i; P.stopMusic(); setTimeout(P.sfx.win, 250); P.confetti(solo && i === 1 ? 40 : 110); P.say(solo && i === 1 ? 'איזה משחק!' : 'ניצחון!'); return; }
   st = 'goal'; gt = 1.8; P.say(p.score === WIN - 1 ? 'נקודה אחרונה!' : fast ? 'איזה גול!' : 'גול!');
@@ -263,17 +271,20 @@ function faceoff() {
 }
 function showEnd() {
   st = 'end'; const w = pl[winner], o = pl[1 - winner], youWon = !solo || winner === 0;
-  if (solo && winner === 0) { save.wins[lvl]++; P.store.set(KEY, save); }
+  unlocked = false;
+  if (solo && winner === 0) { unlocked = lvl === 2 && !save.wins[2]; save.wins[lvl]++; P.store.set(KEY, save); }
   $('winner').innerHTML = A.svg(A.draw(w.kind, { mood: 'happy', hat: 'crown' }), '0 -60 400 485', 'class="hi"') + A.svg(A.draw(o.kind, { mood: 'happy', hat: o.kind === w.kind ? 'bow' : null }), '0 -60 400 485', 'class="lo"');
   $('e-t').textContent = !solo ? `${A.KINDS[w.kind].name} ניצח!` : youWon ? 'ניצחת!' : 'איזה משחק!';
-  const sub = solo ? (youWon ? `כבר ${save.wins[lvl]} ניצחונות ברמה ${LEVELS[lvl].name}` : 'עוד סיבוב, והפעם זה שלך') : 'משחק מעולה, לשתיכן';
+  const sub = unlocked ? 'נפתחה רמת האלופים!' : solo ? (youWon ? `כבר ${save.wins[lvl]} ניצחונות ברמה ${LEVELS[lvl].name}` : 'עוד סיבוב, והפעם זה שלך') : 'משחק מעולה, לשתיכן';
   $('e-p').innerHTML = `${w.score} : ${o.score}<small>${sub}</small>`;
   $('end').classList.remove('hidden'); ['pause', 'mute2'].forEach(s => $(s).classList.add('hidden'));
-  clearTimeout(sayT); sayT = setTimeout(() => { if (st === 'end') P.say('עוד סיבוב?'); }, 1600);
+  clearTimeout(sayT); sayT = setTimeout(() => { if (st === 'end') P.say(unlocked ? 'נפתחה רמת האלופים!' : 'עוד סיבוב?'); }, 1600);
 }
 
 function update(dt) {
+  if (shake > 0) shake = Math.max(0, shake - dt);
   if (st === 'menu' || st === 'pause' || !pl.length || dt <= 0) return;
+  if (freeze > 0) { freeze -= dt; return; }
   if (st !== 'end') {
     if (st === 'count') { const a = Math.ceil(count / .85); count -= dt; if (Math.ceil(count / .85) !== a) P.tone(count > 0 ? 520 : 1040, .2, { type: 'sine', vol: .12 }); if (count <= 0) st = 'play'; }
     moveMallets(dt);
@@ -281,6 +292,7 @@ function update(dt) {
     else physics(dt);
   }
   if (puck && puck.pop > 0) puck.pop -= dt * 2.5;
+  if (puck && !puck.gone && hyp(puck.vx, puck.vy) > 1250 && Math.random() < .5) sparkle(puck.x, puck.y, ['#ffc93c', '#fff'], 1, .3);
   bits.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= Math.pow(.05, dt); b.vy *= Math.pow(.05, dt); b.l -= dt * 1.5; }); bits = bits.filter(b => b.l > 0);
 }
 
@@ -299,7 +311,7 @@ function drawMallet(p) {
 }
 function drawPuck() {
   if (!puck || puck.gone) return; const [dx, dy] = down(), v = hyp(puck.vx, puck.vy), pop = puck.pop > 0 ? 1 + Math.sin(puck.pop * Math.PI) * .35 : 1;
-  if (v > 500) { g.strokeStyle = '#ffffff'; g.globalAlpha = Math.min(.7, (v - 500) / 1200); g.lineWidth = PR * 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(puck.x, puck.y); g.lineTo(puck.x - puck.vx * .06, puck.y - puck.vy * .06); g.stroke(); g.globalAlpha = 1; }
+  if (v > 500) { g.strokeStyle = v > 1200 ? '#ffc93c' : '#ffffff'; g.globalAlpha = Math.min(.7, (v - 500) / 1200); g.lineWidth = PR * 1.3; g.lineCap = 'round'; g.beginPath(); g.moveTo(puck.x, puck.y); g.lineTo(puck.x - puck.vx * .06, puck.y - puck.vy * .06); g.stroke(); g.globalAlpha = 1; }
   g.fillStyle = '#2c6f9440'; g.beginPath(); g.arc(puck.x + dx * 6, puck.y + dy * 6, PR, 0, 7); g.fill();
   g.save(); g.translate(puck.x, puck.y); g.rotate(puck.ang || 0); g.scale((1 - puck.sq * .28) * pop, (1 + puck.sq * .18) * pop);
   g.fillStyle = '#2a0a1c'; g.beginPath(); g.arc(dx * 3, dy * 3, PR, 0, 7); g.fill();
@@ -344,7 +356,16 @@ function draw() {
   if (st === 'count' && count > 0) { const n = Math.ceil(count / .85), f = 1 - (count % .85) / .85, sz = Math.round(Math.min(W, H) * .42 * (1.25 - f * .25)); g.font = `700 ${sz}px Karantina`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = Math.max(10, sz * .07); g.strokeStyle = '#4a1030'; g.globalAlpha = Math.min(1, (1 - f) * 4); g.strokeText(n, CX, CY); g.fillStyle = '#ffc93c'; g.fillText(n, CX, CY); g.globalAlpha = 1; g.textBaseline = 'alphabetic'; }
 }
 let prev = 0;
-function loop(now) { const dt = Math.min(.033, (now - prev) / 1000 || 0); prev = now; if (!document.hidden) { t += dt; update(dt); draw(); } requestAnimationFrame(loop); }
+let shook = false;
+function loop(now) {
+  const dt = Math.min(.033, (now - prev) / 1000 || 0); prev = now;
+  if (!document.hidden) {
+    t += dt; update(dt); draw();
+    if (shake > 0 && !RM) { const a = Math.min(1, shake * 3) * 9; cv.style.transform = `translate(${R(-a, a).toFixed(1)}px,${R(-a, a).toFixed(1)}px)`; shook = true; }
+    else if (shook) { cv.style.transform = ''; shook = false; }
+  }
+  requestAnimationFrame(loop);
+}
 
 // ---------- input ----------
 function own(e) { const [x, y] = toLogical(e.clientX, e.clientY); return { x, y, i: solo ? 0 : (y > L / 2 ? 0 : 1) }; }
@@ -381,9 +402,13 @@ $('seats').addEventListener('click', e => {
 });
 function levels() {
   P.unlock(); P.sfx.tap(); $('menu').classList.add('hidden'); $('levels').classList.remove('hidden'); const k = save.pets[1];
-  $('lvls').innerHTML = LEVELS.map((l, i) => `<button class="lv" data-l="${i}"><svg class="face" viewBox="0 -30 400 330">${i === 0 ? '<g fill="#2c6f94" font-family="Karantina" font-weight="700"><text x="300" y="40" font-size="60">z</text><text x="335" y="0" font-size="44">z</text></g>' : ''}<g transform="translate(200 150) scale(.82) translate(-200 -165)">${A.head(k, l.face)}</g>${i === 2 ? `<path d="${A.star(330, 40, 26)}" fill="#ffc93c"/><path d="${A.star(68, 70, 16)}" fill="#ffc93c"/>` : ''}</svg><b>${l.name}</b><small>${save.wins[i] ? TROPHY + save.wins[i] : ''}</small></button>`).join('');
+  $('lvls').innerHTML = LEVELS.map((l, i) => !open(i) ? `<button class="lv lock" data-l="${i}" aria-label="רמת האלופים, נעולה"><svg class="face" viewBox="0 -30 400 330"><g opacity=".28" transform="translate(200 150) scale(.82) translate(-200 -165)">${A.head(k, l.face)}</g><g transform="translate(200 140)" fill="none" stroke="#4a1030" stroke-width="16" stroke-linecap="round"><rect x="-46" y="-6" width="92" height="74" rx="16" fill="#fff6e6"/><path d="M-26 -6 v-22 a26 26 0 0 1 52 0 v22"/></g></svg><b>${l.name}</b><small>מנצחים בקשה</small></button>` : `<button class="lv" data-l="${i}"><svg class="face" viewBox="0 -30 400 330">${i === 0 ? '<g fill="#2c6f94" font-family="Karantina" font-weight="700"><text x="300" y="40" font-size="60">z</text><text x="335" y="0" font-size="44">z</text></g>' : ''}<g transform="translate(200 150) scale(.82) translate(-200 -165)">${A.head(k, l.face)}</g>${i >= 2 ? `<path d="${A.star(330, 40, 26)}" fill="#ffc93c"/><path d="${A.star(68, 70, 16)}" fill="#ffc93c"/>` : ''}${i === 3 ? `<path d="${A.star(300, 270, 18)}" fill="#ffc93c"/><path d="${A.star(90, 250, 22)}" fill="#ffc93c"/>` : ''}</svg><b>${l.name}</b><small>${save.wins[i] ? TROPHY + save.wins[i] : ''}</small></button>`).join('');
 }
-$('lvls').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b) start(true, +b.dataset.l); });
+$('lvls').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  if (b.classList.contains('lock')) { b.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 360); P.tone(200, .14, { type: 'sine', to: 160, vol: .1 }); P.say('קודם מנצחים ברמה קשה'); return; }
+  start(true, +b.dataset.l);
+});
 $('two').onclick = () => start(false); $('one').onclick = levels; $('lv-back').onclick = () => { P.sfx.tap(); menu(); };
 $('again').onclick = () => start(solo); $('home').onclick = menu; $('pause').onclick = () => { P.sfx.tap(); pause(); }; $('resume').onclick = resume; $('quit').onclick = menu;
 document.querySelectorAll('.mute').forEach(P.muteButton);

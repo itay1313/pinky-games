@@ -9,7 +9,7 @@
 <style>
   :root { --shop:#f0803c; --shop-d:#c4581c; --tile:#f38d4c; --wood:#e3a866; --wood-d:#b87838; --paper:#fffaf0; --edge:#f0dcc6; --edge-d:#e2c7a6; }
   body { background-color:var(--shop); background-image:conic-gradient(from 45deg,var(--tile) 25%,transparent 0 50%,var(--tile) 0 75%,transparent 0); background-size:60px 60px; }
-  .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(8px,2.2vh,22px); padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); text-align:center; color:var(--cream); overflow-y:auto; touch-action:pan-y; }
+  .screen { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:clamp(8px,2.2vh,22px); padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); text-align:center; color:var(--cream); overflow-y:auto; overflow-x:hidden; touch-action:pan-y; }
   .round { color:var(--ink); }
   svg { direction:ltr; }
   .purse { display:inline-flex; align-items:center; gap:6px; background:var(--cream); color:var(--ink); border-radius:26px; height:52px; padding:0 16px 0 8px; font-weight:700; font-size:22px; flex:none; font-variant-numeric:tabular-nums; }
@@ -22,7 +22,7 @@
   .mcol { display:flex; flex-direction:column; align-items:center; gap:clamp(6px,1.8vh,18px); }
   #menu h1 { font-size:min(clamp(58px,13vh,136px),16vw); text-shadow:0 5px 0 var(--shop-d); margin-top:clamp(40px,7vh,60px); }
   #menu h1 span { color:var(--ink); text-shadow:0 5px 0 #ffffff55; }
-  #stall { width:min(94vw,600px,calc(32vh * 2)); height:auto; flex:none; overflow:visible; }
+  #stall { width:min(100%,600px,calc(32vh * 2)); height:auto; flex:none; overflow:visible; }
   .tracks { display:flex; gap:clamp(12px,3vw,24px); }
   .tr { width:clamp(140px,40vw,240px); background:var(--paper); color:var(--ink); border-radius:26px; padding:8px 10px 12px; display:flex; flex-direction:column; align-items:center; gap:0; box-shadow:0 8px 0 var(--shop-d); transition:transform .2s cubic-bezier(.3,1.6,.5,1); }
   .tr:hover { transform:translateY(-6px) rotate(-1deg); } .tr:active { transform:scale(.95); }
