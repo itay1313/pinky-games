@@ -31,8 +31,10 @@
   function render() {
     $('doors').innerHTML = DOORS.map(d => `<button class="door${d.key === door ? ' on' : ''}" data-door="${d.key}" aria-pressed="${d.key === door}"><svg viewBox="0 0 200 200" aria-hidden="true">${d.art}</svg><span>${d.label}</span></button>`).join('');
     const games = GAMES.filter(inDoor);
-    $('grid').innerHTML = games.map(card).join('');
-    $('grid').classList.toggle('full', door === 'all');
+    // two shelves: games that teach something first, then the ones that are just for fun
+    const shelves = [['לומדים תוך כדי משחק', 'אותיות, מילים, חשבון וחשיבה', games.filter(g => g.learn), 'learn'], ['רק בשביל הכיף', '', games.filter(g => !g.learn), '']].filter(s => s[2].length);
+    let i = 0;
+    $('grid').innerHTML = shelves.map(([t, sub, list, cls]) => `<section class="shelf ${cls}"><header class="shelf-head"><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</header><div class="cards">${list.map(g => card(g, i++)).join('')}</div></section>`).join('');
     $('empty').classList.toggle('hidden', games.length > 0);
     renderRecent();
   }
