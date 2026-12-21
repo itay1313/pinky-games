@@ -95,3 +95,14 @@ body { overflow-x:clip; }
 @media (min-width:600px) and (max-width:899px) { .cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:599px) { .learn .card:first-child { grid-column:1/-1; } .learn .card:first-child .cover { aspect-ratio:2/1; } }
 @media (max-width:420px) { .shelf.learn { margin:0 calc(var(--pad) * -.5); padding:16px 12px; } .cards { gap:12px; } .info strong { font-size:26px; } .info span { font-size:13px; } }
+/* phones: nothing slides sideways. "pick up where we left off" becomes a 2x2 grid, and the flamingo steps aside from the title */
+html { overflow-x:hidden; }
+@media (max-width:599px) {
+  #recent-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; overflow:visible; margin:0; padding:0; }
+  #recent-row a { min-width:0; gap:8px; padding:6px; padding-left:10px; border-radius:16px; font-size:14px; line-height:1.15; }
+  #recent-row span { width:46px; height:46px; flex:none; border-radius:11px; }
+  .recent h2 { font-size:18px; }
+  .hero h1 { font-size:min(30vw,190px); }
+  .flamingo { height:min(80%,52vw); bottom:-10px; left:0; }
+  .hero-text { padding-bottom:44px; }
+}
