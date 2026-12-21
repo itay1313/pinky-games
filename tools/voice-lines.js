@@ -6,7 +6,7 @@ vm.runInContext(fs.readFileSync(root + 'shared/animals.js', 'utf8'), ctx); vm.ru
 const A = ctx.window.Animals, L = ctx.Looks, src = f => fs.readFileSync(root + f, 'utf8');
 const lines = new Set(), add = s => lines.add(s.trim());
 // spa
-const salon = src('games/salon/index.html');
+const salon = src('games/salon/game.js');
 Object.values(eval('(' + salon.match(/const SAY = (\{[^}]*\})/)[1] + ')')).forEach(add);
 const SPOKEN = eval('(' + salon.match(/const SPOKEN = (\{.*\});/)[1] + ')');
 for (const t of Object.values(SPOKEN)) for (const v of Object.values(t)) if (v) add('אפשר בבקשה ' + v + '?');
@@ -14,9 +14,9 @@ for (const t of Object.values(SPOKEN)) for (const v of Object.values(t)) if (v) 
 // memory
 ['תסתכלו טוב טוב', 'כל הכבוד!'].forEach(add); Object.values(A.KINDS).forEach(k => add(k.name));
 // moon
-eval(src('games/moon/index.html').match(/const WORDS = (\[.*?\]\]);/)[0].replace('const WORDS', 'var MW')); MW.forEach(w => add(w[0].replace('_', w[1])));
+eval(src('games/moon/game.js').match(/const WORDS = (\[.*?\]\]);/)[0].replace('const WORDS', 'var MW')); MW.forEach(w => add(w[0].replace('_', w[1])));
 // fashion
-const fashion = src('games/fashion/index.html');
+const fashion = src('games/fashion/game.js');
 ['את התמונה הזאת לא הצלחתי לפתוח', 'קודם מציירים משהו, ואז תופרים', 'ואולי ככה?', 'הנה עוד רעיון', 'ומה עם זה?', 'הפתעה!', 'שמלה', 'חצאית', 'מכנסיים', 'מכנסיים קצרים', 'אוברול', 'איזה סטייל!', 'מהמם!', 'בראבו!', 'וואו!'].forEach(add);
 eval('var SUG=' + fashion.match(/pick\((\['חתול'[^\]]*\])\)/)[1]); SUG.forEach(w => add(`אולי ${w}?`));
 add(`חליפה ${L.plan(null, 0, 'auto').say}!`);

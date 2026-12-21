@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- The share card (og.png, 1200 x 630). Regenerate after changing it:
+     tools/og.sh -->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../shared/game.css">
+<style>
+  html, body { margin:0; width:1200px; height:630px; overflow:hidden; background:#ffb3d1; touch-action:auto; }
+  .card { position:relative; width:1200px; height:630px; overflow:hidden; }
+  .card > svg { position:absolute; inset:0; }
+  .text { position:absolute; top:62px; right:78px; text-align:right; color:#4a1030; }
+  .text h1 { font-family:'Karantina',sans-serif; font-weight:700; font-size:300px; line-height:.7; color:#f0385b; letter-spacing:-.01em; margin:0; }
+  .text p { font-family:'Fredoka',sans-serif; font-weight:600; font-size:54px; margin:40px 0 0; line-height:1.05; }
+  .text small { display:block; font-family:'Fredoka',sans-serif; font-weight:500; font-size:30px; margin-top:12px; opacity:.8; }
+  .tag { position:absolute; top:58px; left:462px; background:#ffc93c; color:#4a1030; font-family:'Karantina',sans-serif; font-weight:700; font-size:50px; line-height:1; padding:12px 20px 6px; border-radius:14px; transform:rotate(-8deg); box-shadow:0 6px 0 #4a103026; }
+</style>
+</head>
+<body>
+<div class="card">
+  <svg id="art" viewBox="0 0 1200 630" width="1200" height="630"></svg>
+  <div class="text">
+    <h1 dir="ltr">Pinky</h1>
+    <p>משחקים לכל המשפחה</p>
+    <small>ישר מהדפדפן. בלי התקנות, בלי פרסומות.</small>
+  </div>
+  <div class="tag">16 משחקים!</div>
+</div>
+<script src="../shared/animals.js"></script>
+<script>
+  const A = Animals;
+  const head = (k, x, y, s, o, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-200 -165)">${A.head(k, o)}</g>`;
+  const flamingo = `<g transform="translate(14 44) scale(.94)">
+    <ellipse cx="214" cy="534" rx="150" ry="20" fill="#e8649a" opacity=".45"/>
+    <path d="M232 350 V528 M232 528 l-26 8 M232 528 l24 8" stroke="#b91c42" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <path d="M196 350 L176 424 L226 452" stroke="#b91c42" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M318 268 Q392 262 400 222 Q408 300 330 332Z" fill="#b91c42"/>
+    <ellipse cx="222" cy="298" rx="118" ry="78" fill="#f0385b"/>
+    <path d="M140 290 C62 246 96 214 158 186 C222 162 214 70 150 80" fill="none" stroke="#f0385b" stroke-width="38" stroke-linecap="round"/>
+    <path d="M176 268 Q262 226 344 282 Q330 306 300 304 Q306 324 272 324 Q270 342 238 334 Q180 326 176 268Z" fill="#d62850"/>
+    <g transform="translate(150 78) rotate(-8)">
+      <path d="M-30 -2 Q-78 -4 -78 34 Q-78 54 -64 58 Q-56 34 -26 28Z" fill="#fff6e6"/><path d="M-78 34 Q-78 54 -64 58 Q-60 46 -54 39 Q-66 30 -78 34Z" fill="#4a1030"/>
+      <circle r="40" fill="#f0385b"/><path d="M-24 -6 q12 10 24 0" stroke="#4a1030" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="2" cy="14" r="8" fill="#ff8fb8" opacity=".8"/>
+      <g transform="translate(20 -36) rotate(28)"><path d="M0 0 Q-30 -34 -48 -16 Q-52 10 -40 24 Q-18 22 0 0Z M0 0 Q30 -34 48 -16 Q52 10 40 24 Q18 22 0 0Z" fill="#ffc93c"/><circle r="10" fill="#d99a00"/></g>
+    </g>
+  </g>`;
+  const sparkle = (x, y, r, c) => `<path d="M${x} ${y - r} Q${x + r * .18} ${y - r * .18} ${x + r} ${y} Q${x + r * .18} ${y + r * .18} ${x} ${y + r} Q${x - r * .18} ${y + r * .18} ${x - r} ${y} Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z" fill="${c}"/>`;
+  document.getElementById('art').innerHTML =
+    // soft sun behind the flamingo
+    `<circle cx="250" cy="250" r="230" fill="#ffc6dc"/>` +
+    sparkle(300, 92, 20, '#fff6e6') + sparkle(430, 210, 14, '#fff6e6') + sparkle(60, 330, 12, '#f0385b') +
+    `<path d="${A.heart(470, 340, 26)}" fill="#f0385b" transform="rotate(14 470 340)"/>` +
+    // cream ground, same curve as the home page hero
+    `<path d="M0 540 Q300 470 640 500 T1200 470 V630 H0Z" fill="#fff6e6"/>` +
+    // the gang peeks over the hill
+    head('panda', 1110, 546, .5, { glasses: 'heart', mood: 'happy' }, 8) +
+    head('elephant', 470, 560, .46, { hat: 'flowers' }, -8) +
+    head('bunny', 980, 552, .48, { hat: 'bow', mood: 'happy' }, -6) +
+    head('lion', 600, 548, .5, { hat: 'crown', mood: 'happy' }, 5) +
+    head('fox', 860, 556, .46, { glasses: 'star' }, 6) +
+    head('cat', 735, 548, .5, { hat: 'party', mood: 'happy' }, -4) +
+    flamingo;
+  document.fonts.ready.then(() => document.body.dataset.ready = 1);
+</script>
+</body>
+</html>

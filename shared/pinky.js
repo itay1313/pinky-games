@@ -120,6 +120,14 @@ window.Pinky = (function () {
   }
   // Escape inside a game closes it, even though the keyboard focus is in the iframe
   if (parent !== window) addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('pinky:close', location.origin); });
+  // Opened straight from a search result or a shared link: give a way back to all the other games
+  else if (/^\/games\//.test(location.pathname)) addEventListener('DOMContentLoaded', () => {
+    const a = document.createElement('a'); a.href = '/'; a.className = 'pinky-home'; a.setAttribute('aria-label', 'לכל המשחקים של Pinky');
+    a.innerHTML = '<svg viewBox="115 20 170 100" aria-hidden="true"><path d="M200 70Q160 18 128 40 118 76 136 102 170 104 200 70ZM200 70Q240 18 272 40 282 76 264 102 230 104 200 70Z" fill="#f0385b"/><circle cx="200" cy="71" r="17" fill="#b91c42"/></svg><span>Pinky</span>';
+    document.body.appendChild(a);
+    // once the child starts playing it steps aside, so it can never catch a tap meant for the game
+    addEventListener('pointerdown', (e) => { if (!a.contains(e.target)) { a.classList.add('away'); setTimeout(() => a.remove(), 300); } }, { once: true, capture: true });
+  });
 
   return { loop, music, stopMusic, buzz, store, tone, hiss, sfx, say, hush, muteButton, confetti, unlock: ctx };
 })();
